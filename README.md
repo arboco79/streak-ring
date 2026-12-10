@@ -1,4 +1,4 @@
-# Time Since – Android Widget
+# Time since... – Android Widget
 
 A home screen widget that shows how long ago something happened. It uses a progress ring on light frosted glass.
 
@@ -40,10 +40,10 @@ From the command line, with JDK 17 or newer:
 
 ## Usage
 
-1. Long-press the home screen, open **Widgets** and drag **Zeit seit – Ring** onto it.
+1. Long-press the home screen, open **Widgets** and drag **Time since... – Ring** onto it.
 2. Pick the date and time, add a label if you like, and tap **Speichern** (Save).
 3. Tap the widget to switch between Day and Milestone.
-4. To edit a widget later on Android 12+, long-press it and tap the edit icon. On any Android version you can open the **Zeit seit** app and tap **Bearbeiten** (Edit).
+4. To edit a widget later on Android 12+, long-press it and tap the edit icon. On any Android version you can open the **Time since...** app and tap **Bearbeiten** (Edit).
 
 ## Project layout
 
@@ -69,7 +69,7 @@ From the command line, with JDK 17 or newer:
 
 <a id="deutsch"></a>
 
-# Zeit seit – Android-Widget (Deutsch)
+# Time since... – Android-Widget (Deutsch)
 
 Ein Startbildschirm-Widget, das anzeigt, wie lange etwas her ist. Es zeigt einen Fortschrittsring auf hellem Milchglas.
 
@@ -90,7 +90,7 @@ Ein Startbildschirm-Widget, das anzeigt, wie lange etwas her ist. Es zeigt einen
 
 ## Bedienung
 
-1. Auf dem Startbildschirm lange drücken, unter **Widgets** den Eintrag **Zeit seit – Ring** wählen und auf den Bildschirm ziehen.
+1. Auf dem Startbildschirm lange drücken, unter **Widgets** den Eintrag **Time since... – Ring** wählen und auf den Bildschirm ziehen.
 2. Datum, Uhrzeit und optional eine Bezeichnung eintragen, dann auf **Speichern** tippen.
 3. Zum Wechseln zwischen Tag und Meilenstein auf das Widget tippen.
 4. Zum späteren Ändern ab Android 12 das Widget lange drücken und auf das Bearbeiten-Symbol tippen. Auf jeder Android-Version geht es auch in der App über **Bearbeiten**.

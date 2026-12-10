@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Zeit seit</string>
-    <string name="widget_name">Zeit seit – Ring</string>
+    <string name="app_name">Time since...</string>
+    <string name="widget_name">Time since... – Ring</string>
     <string name="widget_description">Zeigt, wie lange etwas her ist. Antippen wechselt zwischen Tag und Meilenstein.</string>
 </resources>

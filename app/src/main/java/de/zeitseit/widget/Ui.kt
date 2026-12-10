@@ -108,7 +108,7 @@ private fun MainScreen() {
             modifier = Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Zeit seit", style = MaterialTheme.typography.headlineMedium)
+            Text("Time since...", style = MaterialTheme.typography.headlineMedium)
             Text(
                 "Lege das Widget auf den Startbildschirm und wähle Datum und Uhrzeit. " +
                     "Antippen des Widgets wechselt zwischen Tag und Meilenstein. " +
