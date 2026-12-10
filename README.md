@@ -12,6 +12,7 @@ Quit smoking, sober days, a relationship, a new habit: see it at a glance, live,
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
 ![No tracking](https://img.shields.io/badge/tracking-none-46A758)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 <img src="docs/screenshots/hero.png" width="760" alt="Time since… widgets on an Android home screen in three styles, next to the configuration screen" />
 
@@ -96,6 +97,10 @@ Good to know: Android widgets cannot blur the wallpaper, so the glass is translu
 
 See the [changelog](CHANGELOG.md) for what changed in each version.
 
+## 📄 License
+
+Time since… is free software under the [GNU General Public License v3.0](LICENSE). You may use, study, share and modify it; modified versions you distribute must stay under the GPL-3.0 and keep their source open.
+
 ---
 
 <a id="deutsch"></a>
@@ -125,3 +130,7 @@ See the [changelog](CHANGELOG.md) for what changed in each version.
 4. Datum, Uhrzeit, Bezeichnung, Farbe und Deckkraft wählen, dann **Speichern**.
 
 Antippen des Widgets wechselt zwischen Tag und Meilenstein. Ändern: Widget lange drücken → Bearbeiten-Symbol (ab Android 12) oder in der App über **Bearbeiten**.
+
+## Lizenz
+
+Freie Software unter der [GNU General Public License v3.0](LICENSE): nutzen, untersuchen, teilen und verändern ist erlaubt. Veränderte Versionen, die du weitergibst, müssen ebenfalls unter der GPL-3.0 stehen und ihren Quellcode offenlegen.
