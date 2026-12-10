@@ -1,0 +1,276 @@
+package de.zeitseit.widget
+
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.background
+import androidx.glance.currentState
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.state.GlanceStateDefinition
+import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+
+/** Pro Widget gespeicherte Werte. */
+object Keys {
+    val START = longPreferencesKey("start_ms")
+    val TITLE = stringPreferencesKey("title")
+    val MODE = stringPreferencesKey("mode")
+    val TICK = longPreferencesKey("tick") // ändert sich jede Minute → Widget wird neu gezeichnet
+}
+
+class ZeitWidget : GlanceAppWidget() {
+
+    override val sizeMode: SizeMode = SizeMode.Exact
+    override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
+        provideContent {
+            val prefs = currentState<Preferences>()
+            WidgetContent(context, prefs, appWidgetId)
+        }
+    }
+}
+
+/** Antippen: zwischen Tag und Meilenstein wechseln. */
+class ToggleModeAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        updateAppWidgetState(context, glanceId) { prefs ->
+            prefs[Keys.MODE] = if (prefs[Keys.MODE] == MODE_ZIEL) MODE_TAG else MODE_ZIEL
+        }
+        ZeitWidget().update(context, glanceId)
+    }
+}
+
+private fun color(argb: Int) = ColorProvider(Color(argb))
+
+private fun style(size: TextUnit, argb: Int = Palette.FG, bold: Boolean = false, center: Boolean = false) =
+    TextStyle(
+        color = color(argb),
+        fontSize = size,
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+        textAlign = if (center) TextAlign.Center else TextAlign.Start,
+    )
+
+@Composable
+private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int) {
+    val size = LocalSize.current
+    val density = context.resources.displayMetrics.density
+    val glass = Painter.glass(
+        wPx = (size.width.value * density).toInt(),
+        hPx = (size.height.value * density).toInt(),
+        radiusPx = 24f * density,
+        rimPx = 1.2f * density,
+    )
+    val start = prefs[Keys.START]
+
+    Box(modifier = GlanceModifier.fillMaxSize()) {
+        Image(
+            provider = ImageProvider(glass),
+            contentDescription = null,
+            modifier = GlanceModifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds,
+        )
+        if (start == null) {
+            val intent = Intent(context, ConfigActivity::class.java).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                data = Uri.parse("zeitseit://config/$appWidgetId")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            Box(
+                modifier = GlanceModifier.fillMaxSize().padding(16.dp).clickable(actionStartActivity(intent)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Tippen, um den Startzeitpunkt festzulegen", style = style(14.sp, center = true))
+            }
+        } else {
+            val mode = prefs[Keys.MODE] ?: MODE_TAG
+            val st = TimeFormat.state(start, System.currentTimeMillis(), mode)
+            val title = prefs[Keys.TITLE].orEmpty()
+            val since = "seit " + TimeFormat.formatDateTime(start)
+            Box(
+                modifier = GlanceModifier.fillMaxSize().clickable(actionRunCallback<ToggleModeAction>()),
+                contentAlignment = Alignment.Center,
+            ) {
+                val w = size.width
+                val h = size.height
+                val tall = h >= 120.dp
+                val wide = w >= 220.dp
+                when {
+                    tall && wide -> Large(st, mode, title, since, density, h, w)
+                    tall -> Square(st, mode, title, density, h, w)
+                    wide -> Wide(st, mode, title, density, h)
+                    else -> Small(st, density, h)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Ring(st: RingState, ringDp: Dp, density: Float, withLabel: Boolean) {
+    val px = (ringDp.value * density).toInt()
+    val stroke = (ringDp.value * 0.09f).coerceAtLeast(4f) * density
+    Box(modifier = GlanceModifier.size(ringDp), contentAlignment = Alignment.Center) {
+        Image(
+            provider = ImageProvider(Painter.ring(px, stroke, st.frac)),
+            contentDescription = null,
+            modifier = GlanceModifier.size(ringDp),
+        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(st.big, style = style((ringDp.value * 0.26f).sp, bold = true, center = true), maxLines = 1)
+            if (withLabel) {
+                Text(st.label, style = style((ringDp.value * 0.09f).coerceAtLeast(10f).sp, Palette.SUB, center = true), maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Dot(active: Boolean) {
+    Box(
+        modifier = GlanceModifier.size(6.dp).cornerRadius(3.dp)
+            .background(Color(if (active) Palette.ACCENT else Palette.DOT_OFF)),
+    ) {}
+}
+
+@Composable
+private fun DotsColumn(mode: String) {
+    Column {
+        Dot(mode == MODE_TAG)
+        Spacer(GlanceModifier.height(5.dp))
+        Dot(mode == MODE_ZIEL)
+    }
+}
+
+@Composable
+private fun DotsRow(mode: String) {
+    Row {
+        Dot(mode == MODE_TAG)
+        Spacer(GlanceModifier.width(5.dp))
+        Dot(mode == MODE_ZIEL)
+    }
+}
+
+/** 4×1 – Ring links, Text daneben, Ansichtspunkte rechts. */
+@Composable
+private fun Wide(st: RingState, mode: String, title: String, density: Float, h: Dp) {
+    val ring = (h.value - 16f).coerceIn(40f, 72f).dp
+    Row(
+        modifier = GlanceModifier.fillMaxSize().padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Ring(st, ring, density, withLabel = false)
+        Spacer(GlanceModifier.width(14.dp))
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            if (title.isNotBlank() && h >= 64.dp) {
+                Text(title, style = style(11.sp, Palette.SUB), maxLines = 1)
+            }
+            Text(st.main, style = style(19.sp, bold = true), maxLines = 1)
+            Text(st.sub, style = style(11.sp, Palette.SUB), maxLines = 1)
+        }
+        Spacer(GlanceModifier.width(10.dp))
+        DotsColumn(mode)
+    }
+}
+
+/** 2×1 – Ring mit Tagen bzw. Prozent, daneben die Uhrzeit im laufenden Tag. */
+@Composable
+private fun Small(st: RingState, density: Float, h: Dp) {
+    val ring = (h.value - 16f).coerceIn(36f, 60f).dp
+    Row(
+        modifier = GlanceModifier.fillMaxSize().padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Ring(st, ring, density, withLabel = false)
+        Spacer(GlanceModifier.width(10.dp))
+        Column {
+            Text(st.label, style = style(11.sp, Palette.SUB), maxLines = 1)
+            Text(st.hm, style = style(19.sp, bold = true), maxLines = 1)
+        }
+    }
+}
+
+/** 2×2 – großer Ring, darunter die Hauptzeile. */
+@Composable
+private fun Square(st: RingState, mode: String, title: String, density: Float, h: Dp, w: Dp) {
+    val ring = minOf(w.value - 32f, h.value - 74f).coerceIn(56f, 150f).dp
+    Column(
+        modifier = GlanceModifier.fillMaxSize().padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (title.isNotBlank()) {
+            Text(title, style = style(11.sp, Palette.SUB, center = true), maxLines = 1)
+            Spacer(GlanceModifier.height(4.dp))
+        }
+        Ring(st, ring, density, withLabel = true)
+        Spacer(GlanceModifier.height(8.dp))
+        Text(st.main, style = style(13.sp, bold = true, center = true), maxLines = 1)
+        Spacer(GlanceModifier.height(6.dp))
+        DotsRow(mode)
+    }
+}
+
+/** 4×2 – großer Ring links, rechts Titel, Startzeit, Hauptzeile, Zusatzzeile. */
+@Composable
+private fun Large(st: RingState, mode: String, title: String, since: String, density: Float, h: Dp, w: Dp) {
+    val ring = minOf(h.value - 32f, w.value * 0.42f).coerceIn(70f, 160f).dp
+    Row(
+        modifier = GlanceModifier.fillMaxSize().padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Ring(st, ring, density, withLabel = true)
+        Spacer(GlanceModifier.width(16.dp))
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            val head = if (title.isNotBlank()) "$title · $since" else since
+            Text(head, style = style(11.sp, Palette.SUB), maxLines = 2)
+            Spacer(GlanceModifier.height(6.dp))
+            Text(st.main, style = style(20.sp, bold = true), maxLines = 1)
+            Spacer(GlanceModifier.height(4.dp))
+            Text(st.sub, style = style(12.sp, Palette.SUB), maxLines = 2)
+            Spacer(GlanceModifier.height(10.dp))
+            DotsRow(mode)
+        }
+    }
+}
