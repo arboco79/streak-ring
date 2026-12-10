@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 – 2026-12-10
+
+### Fixed
+- The release APK of 1.1.0 crashed on start. Jetpack Glance pulled in an old WorkManager (2.7.1) whose shrinker rules no longer match the current R8, which removed a class WorkManager needs at startup. WorkManager is now pinned to 2.12.0.
+
 ## 1.1.0 – 2026-12-10
 
 ### Fixed
