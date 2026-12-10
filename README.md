@@ -107,8 +107,6 @@ Time since… is free software under the [GNU General Public License v3.0](LICEN
 
 <div align="center">
 
-<a id="deutsch"></a>
-
 # <img src="docs/flag-de.svg" height="26" alt="" /> Time since… – Deutsch
 
 **Ein ruhiges Startbildschirm-Widget, das zeigt, wie lange etwas her ist.**
