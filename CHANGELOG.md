@@ -1,0 +1,32 @@
+# Changelog
+
+## 1.1.0 – 2026-12-10
+
+### Fixed
+- Status bar icons were unreadable (white on light background).
+- Adding the widget from the app now opens its configuration right away instead of leaving an empty widget.
+- The configuration screen no longer flashes white and keeps your input when the phone is rotated.
+
+### Improved
+- **Battery and memory:** on Android 12+ the widget no longer redraws a full-size image every minute, and nothing is written to storage each minute.
+- Widget corners follow the launcher's own corner radius on Android 12+.
+- The app follows the system's light or dark mode.
+- Screen readers announce the widget's title, time and view.
+- Release APK is about 2 MB thanks to R8 shrinking.
+
+### Security
+- The configuration screen only accepts this app's own widgets.
+- Receivers only react to the system events they expect.
+- Widget data is excluded from cloud backups and device transfer.
+
+### Under the hood
+- Kotlin 2.4, Android Gradle Plugin 9.5, Gradle 9.9, JDK 21, target Android 17 (API 37).
+- Version catalog, current AndroidX libraries, Jetpack Glance 1.2.
+- Unit tests for the time maths; CI runs tests and lint on every push and pull request.
+- Releases are published from `v*` tags.
+
+## 1.0.6
+- Ring colour, background and opacity can be set per widget.
+
+## 1.0.0
+- First release: “Time since…” ring widget with day and milestone views.
