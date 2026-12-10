@@ -2,7 +2,7 @@
 
 A home screen widget that shows how long ago something happened. It uses a progress ring on light frosted glass.
 
-[![Build APK](https://github.com/arboco79/time-since-widget/actions/workflows/build-apk.yml/badge.svg)](https://github.com/arboco79/time-since-widget/actions/workflows/build-apk.yml)
+[![Build & Test](https://github.com/arboco79/time-since-widget/actions/workflows/build-apk.yml/badge.svg)](https://github.com/arboco79/time-since-widget/actions/workflows/build-apk.yml)
 
 🇩🇪 [Deutsche Version weiter unten](#deutsch)
 
@@ -31,7 +31,7 @@ A home screen widget that shows how long ago something happened. It uses a progr
 1. Open this folder in **Android Studio** (*File → Open*).
 2. Connect your phone with USB debugging enabled and press ▶ *Run*, or use *Build → Build APK(s)*.
 
-From the command line, with JDK 17 or newer:
+From the command line, with JDK 21:
 
 ```bash
 ./gradlew assembleRelease
@@ -54,16 +54,19 @@ From the command line, with JDK 17 or newer:
 | `app/src/main/java/.../ZeitWidget.kt` | The widget (Jetpack Glance) with its four layouts |
 | `app/src/main/java/.../Ticker.kt` | Minute updates, boot/time-change handling, widget receiver |
 | `app/src/main/java/.../Ui.kt` | Overview app and configuration screen (Jetpack Compose, Material 3) |
-| `.github/workflows/build-apk.yml` | Builds the APK on every push and publishes it as a release |
+| `app/src/test/.../TimeFormatTest.kt` | Unit tests for the time maths |
+| `.github/workflows/build-apk.yml` | Runs tests and lint, builds the APK; a `v*` tag publishes a release |
 
-**Tech:** Kotlin, Jetpack Glance 1.1, Jetpack Compose / Material 3, minSdk 26 (Android 8.0), targetSdk 35.
+**Tech:** Kotlin 2.4, AGP 9.5, Gradle 9.9, Jetpack Glance 1.2, Jetpack Compose / Material 3, minSdk 26 (Android 8.0), targetSdk 37 (Android 17). Release builds are shrunk with R8.
 
 ## Notes
 
 - Android widgets cannot blur the wallpaper behind them, so the "glass" is translucent but not frosted-blurred.
 - Widgets can only use system fonts.
 - Minute updates use the `USE_EXACT_ALARM` permission. That is fine for sideloading, but Google Play would not accept it for this kind of app.
-- The release APK is signed with the debug key so it installs without a keystore. It is meant for personal use, not for store distribution.
+- Without signing secrets the release APK is signed with the debug key, for personal use. Set `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` as GitHub secrets (or the `RELEASE_*` environment variables locally) to sign with your own key.
+- To publish a release, push a version tag: `git tag v1.1.0 && git push origin v1.1.0`.
+- Widget data is not backed up and not transferred to a new phone, because it is tied to the widget IDs on this device.
 
 ---
 

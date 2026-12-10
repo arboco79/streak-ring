@@ -3,7 +3,8 @@ package de.zeitseit.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.os.Build
+import androidx.core.net.toUri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -32,6 +33,11 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
+import androidx.glance.ColorFilter
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -57,7 +63,6 @@ object Keys {
     val START = longPreferencesKey("start_ms")
     val TITLE = stringPreferencesKey("title")
     val MODE = stringPreferencesKey("mode")
-    val TICK = longPreferencesKey("tick") // ändert sich jede Minute → Widget wird neu gezeichnet
     val ACCENT = intPreferencesKey("accent")
     val DARK = booleanPreferencesKey("dark")
     val ALPHA = intPreferencesKey("alpha")
@@ -72,7 +77,8 @@ class ZeitWidget : GlanceAppWidget() {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         provideContent {
             val prefs = currentState<Preferences>()
-            WidgetContent(context, prefs, appWidgetId)
+            val now by TickClock.now.collectAsState()
+            WidgetContent(context, prefs, appWidgetId, now)
         }
     }
 }
@@ -98,30 +104,49 @@ private fun style(size: TextUnit, argb: Int, bold: Boolean = false, center: Bool
     )
 
 @Composable
-private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int) {
+private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int, nowMs: Long) {
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
     val t = WidgetTheme.from(prefs)
-    val glass = Painter.glass(
-        wPx = (size.width.value * density).toInt(),
-        hPx = (size.height.value * density).toInt(),
-        radiusPx = 24f * density,
-        rimPx = 1.2f * density,
-        theme = t,
-    )
     val start = prefs[Keys.START]
 
-    Box(modifier = GlanceModifier.fillMaxSize()) {
-        Image(
-            provider = ImageProvider(glass),
-            contentDescription = null,
-            modifier = GlanceModifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds,
-        )
+    // Ab Android 12: Glas = Hintergrundfarbe mit Deckkraft + System-Eckenradius, Rand = Ressource.
+    // Es entsteht keine Bitmap in Widget-Größe, die bei jedem Update übertragen werden müsste.
+    // Android 8–11 kennt keine abgerundeten Widget-Ecken → dort wie bisher eine Glas-Bitmap.
+    val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val boxModifier = if (modern) {
+        GlanceModifier.fillMaxSize().background(color(t.glass)).cornerRadius(R.dimen.widget_radius)
+    } else {
+        GlanceModifier.fillMaxSize()
+    }
+    Box(modifier = boxModifier) {
+        if (modern) {
+            Image(
+                provider = ImageProvider(if (t.dark) R.drawable.widget_rim_dark else R.drawable.widget_rim_light),
+                contentDescription = null,
+                modifier = GlanceModifier.fillMaxSize(),
+                contentScale = ContentScale.FillBounds,
+            )
+        } else {
+            Image(
+                provider = ImageProvider(
+                    Painter.glass(
+                        wPx = (size.width.value * density).toInt(),
+                        hPx = (size.height.value * density).toInt(),
+                        radiusPx = 24f * density,
+                        rimPx = 1.2f * density,
+                        theme = t,
+                    ),
+                ),
+                contentDescription = null,
+                modifier = GlanceModifier.fillMaxSize(),
+                contentScale = ContentScale.FillBounds,
+            )
+        }
         if (start == null) {
             val intent = Intent(context, ConfigActivity::class.java).apply {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                data = Uri.parse("zeitseit://config/$appWidgetId")
+                data = "zeitseit://config/$appWidgetId".toUri()
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             Box(
@@ -132,11 +157,16 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
             }
         } else {
             val mode = prefs[Keys.MODE] ?: MODE_TAG
-            val st = TimeFormat.state(start, System.currentTimeMillis(), mode)
+            val st = TimeFormat.state(start, nowMs, mode)
             val title = prefs[Keys.TITLE].orEmpty()
             val since = "seit " + TimeFormat.formatDateTime(start)
+            val modeName = if (mode == MODE_ZIEL) "Meilenstein" else "Tag"
+            val description = listOf(title, st.main, st.sub, "Ansicht $modeName, antippen zum Wechseln")
+                .filter { it.isNotBlank() }.joinToString(", ")
             Box(
-                modifier = GlanceModifier.fillMaxSize().clickable(actionRunCallback<ToggleModeAction>()),
+                modifier = GlanceModifier.fillMaxSize()
+                    .clickable(actionRunCallback<ToggleModeAction>())
+                    .semantics { contentDescription = description },
                 contentAlignment = Alignment.Center,
             ) {
                 val w = size.width
@@ -175,10 +205,20 @@ private fun Ring(t: WidgetTheme, st: RingState, ringDp: Dp, density: Float, with
 
 @Composable
 private fun Dot(t: WidgetTheme, active: Boolean) {
-    Box(
-        modifier = GlanceModifier.size(6.dp).cornerRadius(3.dp)
-            .background(Color(if (active) t.accent else t.dotOff)),
-    ) {}
+    // Tint verwirft die Deckkraft → inaktive (halbtransparente) Punkte als feste Drawables.
+    when {
+        active -> Image(
+            provider = ImageProvider(R.drawable.widget_dot),
+            contentDescription = null,
+            modifier = GlanceModifier.size(6.dp),
+            colorFilter = ColorFilter.tint(color(t.accent)),
+        )
+        else -> Image(
+            provider = ImageProvider(if (t.dark) R.drawable.widget_dot_off_dark else R.drawable.widget_dot_off_light),
+            contentDescription = null,
+            modifier = GlanceModifier.size(6.dp),
+        )
+    }
 }
 
 @Composable

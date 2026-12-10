@@ -9,11 +9,23 @@ import android.os.Build
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.state.updateAppWidgetState
 import android.appwidget.AppWidgetManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+/**
+ * Aktuelle Minute als Zustand im Speicher. Ändert sich der Wert, zeichnet Glance laufende
+ * Widgets neu – ohne dass dafür jede Minute in den Speicher (DataStore) geschrieben wird.
+ */
+object TickClock {
+    private val _now = MutableStateFlow(System.currentTimeMillis())
+    val now: StateFlow<Long> = _now.asStateFlow()
+    fun tick() { _now.value = System.currentTimeMillis() }
+}
 
 /**
  * Plant die nächste Aktualisierung zur vollen Minute.
@@ -21,7 +33,7 @@ import kotlinx.coroutines.launch
  * beim nächsten Einschalten nachgeholt – das schont den Akku.
  */
 object Ticker {
-    private const val ACTION_TICK = "de.zeitseit.widget.TICK"
+    const val ACTION_TICK = "de.zeitseit.widget.TICK"
 
     private fun pendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
@@ -48,12 +60,9 @@ object Ticker {
     /** Alle Widgets neu zeichnen und den nächsten Takt planen (oder stoppen, wenn keins mehr da ist). */
     suspend fun refreshAll(context: Context) {
         val ids = GlanceAppWidgetManager(context).getGlanceIds(ZeitWidget::class.java)
-        val now = System.currentTimeMillis()
+        TickClock.tick()
         val widget = ZeitWidget()
-        ids.forEach { id ->
-            updateAppWidgetState(context, id) { it[Keys.TICK] = now }
-            widget.update(context, id)
-        }
+        ids.forEach { id -> widget.update(context, id) }
         if (ids.isEmpty()) cancel(context) else schedule(context)
     }
 }
@@ -72,14 +81,21 @@ private fun BroadcastReceiver.runAsync(context: Context, block: suspend (Context
 
 class TickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        runAsync(context) { Ticker.refreshAll(it) }
+        if (intent.action == Ticker.ACTION_TICK) runAsync(context) { Ticker.refreshAll(it) }
     }
 }
 
 /** Nach Neustart, App-Update oder Zeit-/Zeitzonenwechsel wieder anlaufen. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        runAsync(context) { Ticker.refreshAll(it) }
+        // Nur die erwarteten System-Broadcasts verarbeiten.
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            -> runAsync(context) { Ticker.refreshAll(it) }
+        }
     }
 }
 
