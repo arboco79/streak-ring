@@ -76,7 +76,7 @@ Requires JDK 21 and the Android SDK.
 
 Without signing secrets the release is signed with the debug key (fine for personal use). To sign with your own key, set `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` locally, or `RELEASE_KEYSTORE_BASE64` and the three passwords as GitHub secrets.
 
-**Releases** are published by pushing a version tag: `git tag v1.1.1 && git push origin v1.1.1`.
+**Releases** are published by pushing a version tag: `git tag v1.1.2 && git push origin v1.1.2`.
 
 <details>
 <summary><b>Tech stack & project layout</b></summary>
