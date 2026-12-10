@@ -1,6 +1,13 @@
 package de.zeitseit.widget
 
+import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.os.Build
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -87,17 +94,34 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
+private val LightColors = lightColorScheme(
+    primary = Color(0xFFB4570F),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFDCC4),
+    onPrimaryContainer = Color(0xFF331200),
+    secondaryContainer = Color(0xFFFFE6D5),
+    onSecondaryContainer = Color(0xFF3A1D08),
+    background = Color(0xFFF4F5F7),
+    surface = Color(0xFFF4F5F7),
+    surfaceContainerLowest = Color.White,
+)
+
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFFFFB683),
+    onPrimary = Color(0xFF512400),
+    primaryContainer = Color(0xFF8A4209),
+    onPrimaryContainer = Color(0xFFFFDCC4),
+    secondaryContainer = Color(0xFF5A3A22),
+    onSecondaryContainer = Color(0xFFFFE6D5),
+    background = Color(0xFF111418),
+    surface = Color(0xFF111418),
+    surfaceContainerLowest = Color(0xFF1B1F24),
+)
+
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Color(0xFFB4570F),
-            onPrimary = Color.White,
-            primaryContainer = Color(0xFFFFDCC4),
-            onPrimaryContainer = Color(0xFF331200),
-            background = Color(0xFFF4F5F7),
-            surface = Color(0xFFF4F5F7),
-        ),
+        colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
         content = content,
     )
 }
@@ -116,6 +140,7 @@ suspend fun loadWidgets(context: Context): List<WidgetInfo> {
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent { AppTheme { MainScreen() } }
     }
@@ -144,7 +169,12 @@ private fun MainScreen() {
             Button(onClick = {
                 val manager = AppWidgetManager.getInstance(context)
                 if (manager.isRequestPinAppWidgetSupported) {
-                    manager.requestPinAppWidget(ComponentName(context, ZeitWidgetReceiver::class.java), null, null)
+                    // Nach dem Platzieren direkt die Einrichtung öffnen (das System ergänzt die Widget-ID).
+                    manager.requestPinAppWidget(
+                        ComponentName(context, ZeitWidgetReceiver::class.java),
+                        null,
+                        ConfigActivity.pinCallback(context),
+                    )
                 } else {
                     Toast.makeText(context, "Bitte über das Widget-Menü des Startbildschirms hinzufügen.", Toast.LENGTH_LONG).show()
                 }
@@ -158,7 +188,7 @@ private fun MainScreen() {
             widgets.forEach { w ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(w.title.ifBlank { "Ohne Bezeichnung" }, style = MaterialTheme.typography.titleMedium)
@@ -183,52 +213,103 @@ private fun MainScreen() {
 
 // ───────────────────────── Einrichten ─────────────────────────
 
+/** Werte, mit denen die Einrichtung startet. */
+private data class ConfigInitial(val title: String, val start: Long, val theme: WidgetTheme)
+
 class ConfigActivity : ComponentActivity() {
 
+    companion object {
+        /**
+         * PendingIntent, den der Launcher nach dem Platzieren eines Widgets auslöst.
+         * Muss MUTABLE sein, damit das System die neue Widget-ID einsetzen kann;
+         * der Intent ist explizit (feste Komponente), daher kann ihn niemand umleiten.
+         */
+        fun pinCallback(context: Context): PendingIntent {
+            val intent = Intent(context, ConfigActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val options = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ActivityOptions.makeBasic().setPendingIntentCreatorBackgroundActivityStartMode(
+                    if (Build.VERSION.SDK_INT >= 36) {
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+                    } else {
+                        @Suppress("DEPRECATION")
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                    },
+                ).toBundle()
+            } else {
+                null
+            }
+            return PendingIntent.getActivity(
+                context, 1, intent,
+                PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                options,
+            )
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val appWidgetId = intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
         // Abbrechen = Widget wird nicht angelegt
         setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
-        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        // Nur Widgets dieser App bearbeiten – fremde Apps dürfen keine beliebigen IDs einschleusen.
+        if (!isOwnWidget(appWidgetId)) {
             finish()
             return
         }
 
-        lifecycleScope.launch {
-            val glanceId = GlanceAppWidgetManager(this@ConfigActivity).getGlanceIdBy(appWidgetId)
-            val prefs = getAppWidgetState(this@ConfigActivity, PreferencesGlanceStateDefinition, glanceId)
-            val initialStart = prefs[Keys.START] ?: (System.currentTimeMillis() / 60_000L * 60_000L)
-            val initialTitle = prefs[Keys.TITLE].orEmpty()
-            val initialTheme = WidgetTheme.from(prefs)
-
-            setContent {
-                AppTheme {
+        setContent {
+            AppTheme {
+                var initial by remember { mutableStateOf<ConfigInitial?>(null) }
+                LaunchedEffect(appWidgetId) {
+                    val glanceId = GlanceAppWidgetManager(this@ConfigActivity).getGlanceIdBy(appWidgetId)
+                    val prefs = getAppWidgetState(this@ConfigActivity, PreferencesGlanceStateDefinition, glanceId)
+                    initial = ConfigInitial(
+                        title = prefs[Keys.TITLE].orEmpty(),
+                        start = prefs[Keys.START] ?: (System.currentTimeMillis() / 60_000L * 60_000L),
+                        theme = WidgetTheme.from(prefs),
+                    )
+                }
+                val loaded = initial
+                if (loaded == null) {
+                    // Sofort eine Fläche in Theme-Farbe zeigen – kein weißer Blitz.
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                } else {
                     ConfigScreen(
-                        initialTitle = initialTitle,
-                        initialStart = initialStart,
-                        initialTheme = initialTheme,
+                        initialTitle = loaded.title,
+                        initialStart = loaded.start,
+                        initialTheme = loaded.theme,
                         onCancel = { finish() },
-                        onSave = { title, start, theme ->
-                            lifecycleScope.launch {
-                                updateAppWidgetState(this@ConfigActivity, glanceId) {
-                                    it[Keys.START] = start
-                                    it[Keys.TITLE] = title.trim()
-                                    it[Keys.ACCENT] = theme.accent
-                                    it[Keys.DARK] = theme.dark
-                                    it[Keys.ALPHA] = theme.alpha
-                                    if (it[Keys.MODE] == null) it[Keys.MODE] = MODE_TAG
-                                }
-                                ZeitWidget().update(this@ConfigActivity, glanceId)
-                                Ticker.schedule(this@ConfigActivity)
-                                setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
-                                finish()
-                            }
-                        },
+                        onSave = { title, start, theme -> save(appWidgetId, title, start, theme) },
                     )
                 }
             }
+        }
+    }
+
+    private fun isOwnWidget(appWidgetId: Int): Boolean {
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return false
+        val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId) ?: return false
+        return info.provider == ComponentName(this, ZeitWidgetReceiver::class.java)
+    }
+
+    private fun save(appWidgetId: Int, title: String, start: Long, theme: WidgetTheme) {
+        lifecycleScope.launch {
+            val glanceId = GlanceAppWidgetManager(this@ConfigActivity).getGlanceIdBy(appWidgetId)
+            updateAppWidgetState(this@ConfigActivity, glanceId) {
+                it[Keys.START] = start
+                it[Keys.TITLE] = title.trim()
+                it[Keys.ACCENT] = theme.accent
+                it[Keys.DARK] = theme.dark
+                it[Keys.ALPHA] = theme.alpha
+                if (it[Keys.MODE] == null) it[Keys.MODE] = MODE_TAG
+            }
+            ZeitWidget().update(this@ConfigActivity, glanceId)
+            Ticker.schedule(this@ConfigActivity)
+            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
+            finish()
         }
     }
 }
@@ -252,15 +333,15 @@ private fun ConfigScreen(
 ) {
     val zone = ZoneId.systemDefault()
     val initial = remember { LocalDateTime.ofInstant(Instant.ofEpochMilli(initialStart), zone) }
-    var title by remember { mutableStateOf(initialTitle) }
-    var date by remember { mutableStateOf(initial.toLocalDate()) }
-    var time by remember { mutableStateOf(initial.toLocalTime().withSecond(0).withNano(0)) }
-    var accent by remember { mutableIntStateOf(initialTheme.accent) }
-    var dark by remember { mutableStateOf(initialTheme.dark) }
-    var alpha by remember { mutableFloatStateOf(initialTheme.alpha.toFloat()) }
-    var hex by remember { mutableStateOf(toHex(initialTheme.accent)) }
-    var showDate by remember { mutableStateOf(false) }
-    var showTime by remember { mutableStateOf(false) }
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
+    var date by rememberSaveable { mutableStateOf(initial.toLocalDate()) }
+    var time by rememberSaveable { mutableStateOf(initial.toLocalTime().withSecond(0).withNano(0)) }
+    var accent by rememberSaveable { mutableIntStateOf(initialTheme.accent) }
+    var dark by rememberSaveable { mutableStateOf(initialTheme.dark) }
+    var alpha by rememberSaveable { mutableFloatStateOf(initialTheme.alpha.toFloat()) }
+    var hex by rememberSaveable { mutableStateOf(toHex(initialTheme.accent)) }
+    var showDate by rememberSaveable { mutableStateOf(false) }
+    var showTime by rememberSaveable { mutableStateOf(false) }
     val startMs = LocalDateTime.of(date, time).atZone(zone).toInstant().toEpochMilli()
     val theme = WidgetTheme(accent = accent, dark = dark, alpha = alpha.roundToInt())
 
@@ -305,7 +386,7 @@ private fun ConfigScreen(
                             .background(Color(color))
                             .border(
                                 width = if (selected) 3.dp else 0.dp,
-                                color = if (selected) Color(0xFF111418) else Color.Transparent,
+                                color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
                                 shape = CircleShape,
                             )
                             .clickable(onClickLabel = name) {

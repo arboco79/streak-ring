@@ -1,6 +1,7 @@
 package de.zeitseit.widget
 
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -51,12 +52,12 @@ data class WidgetTheme(
     }
 }
 
-/** Zeichnet Ring und Glasfläche als Bitmaps – Widgets selbst können keine Bögen zeichnen. */
+/** Zeichnet den Ring als kleine Bitmap – Widgets selbst können keine Bögen zeichnen. */
 object Painter {
 
     fun ring(sizePx: Int, strokePx: Float, frac: Float, theme: WidgetTheme): Bitmap {
         val size = sizePx.coerceAtLeast(8)
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -75,11 +76,11 @@ object Painter {
         return bmp
     }
 
-    /** Glasfläche in der gewählten Deckkraft, dazu ein Lichtrand, der nach unten ausläuft. */
+    /** Nur für Android 8–11 (dort kein Eckenradius in Widgets): Glasfläche in der gewählten Deckkraft, dazu ein Lichtrand, der nach unten ausläuft. */
     fun glass(wPx: Int, hPx: Int, radiusPx: Float, rimPx: Float, theme: WidgetTheme): Bitmap {
         val w = wPx.coerceAtLeast(8)
         val h = hPx.coerceAtLeast(8)
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         val half = rimPx / 2f
         val rect = RectF(half, half, w - half, h - half)
