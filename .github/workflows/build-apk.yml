@@ -57,7 +57,7 @@ jobs:
           path: TimeSince.apk
 
   release:
-    # Veröffentlicht nur bei einem Versions-Tag, z. B. `git tag v1.1.0 && git push --tags`
+    # Veröffentlicht nur bei einem Versions-Tag, z. B. `git tag v1.1.1 && git push origin v1.1.1`
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
@@ -75,3 +75,7 @@ jobs:
           body: |
             Android-App mit Startbildschirm-Widget „Time since…“ (ab Android 8.0).
             `TimeSince.apk` herunterladen, auf dem Handy öffnen und installieren.
+
+            **Update von einer älteren Version:** die alte App vorher deinstallieren, sonst meldet Android „App nicht installiert“.
+
+            Änderungen: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md)

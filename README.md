@@ -51,6 +51,8 @@ Quit smoking, sober days, a relationship, a new habit: see it at a glance, live,
 3. Long-press your home screen → **Widgets** → **Time since… – Ring**, or open the app and tap **Widget zum Startbildschirm hinzufügen**.
 4. Pick date, time, a title, colour and opacity, then tap **Speichern**.
 
+> **Updating from 1.1.0 or older?** Uninstall the old version first. Earlier builds were signed with a different key, so Android refuses to install over them. Your widgets have to be set up again.
+
 Tap the widget to switch between Day and Milestone. To edit it later, long-press it and tap the edit icon (Android 12+), or use **Bearbeiten** in the app.
 
 > The interface is in German for now.
@@ -74,7 +76,7 @@ Requires JDK 21 and the Android SDK.
 
 Without signing secrets the release is signed with the debug key (fine for personal use). To sign with your own key, set `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` locally, or `RELEASE_KEYSTORE_BASE64` and the three passwords as GitHub secrets.
 
-**Releases** are published by pushing a version tag: `git tag v1.1.0 && git push origin v1.1.0`.
+**Releases** are published by pushing a version tag: `git tag v1.1.1 && git push origin v1.1.1`.
 
 <details>
 <summary><b>Tech stack & project layout</b></summary>
@@ -128,6 +130,8 @@ Time since… is free software under the [GNU General Public License v3.0](LICEN
 2. Datei öffnen und die Installation aus dieser Quelle erlauben.
 3. Startbildschirm lange drücken → **Widgets** → **Time since… – Ring** – oder in der App auf **Widget zum Startbildschirm hinzufügen** tippen.
 4. Datum, Uhrzeit, Bezeichnung, Farbe und Deckkraft wählen, dann **Speichern**.
+
+> **Update von 1.1.0 oder älter?** Die alte Version zuerst deinstallieren. Frühere Builds sind mit einem anderen Schlüssel signiert, deshalb lässt Android die neue Version nicht darüber installieren. Die Widgets müssen danach neu eingerichtet werden.
 
 Antippen des Widgets wechselt zwischen Tag und Meilenstein. Ändern: Widget lange drücken → Bearbeiten-Symbol (ab Android 12) oder in der App über **Bearbeiten**.
 
