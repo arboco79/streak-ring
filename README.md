@@ -16,7 +16,7 @@ Quit smoking, sober days, a relationship, a new habit: see it at a glance, live,
 
 <img src="docs/screenshots/hero.png" width="760" alt="Time since… widgets on an Android home screen in three styles, next to the configuration screen" />
 
-🇩🇪 [Deutsche Version](#deutsch) · [⬇ Download APK](https://github.com/arboco79/time-since-widget/releases/latest/download/TimeSince.apk)
+<img src="docs/flag-de.svg" height="14" alt="" /> [Deutsche Version](#deutsch) · [⬇ Download APK](https://github.com/arboco79/time-since-widget/releases/latest/download/TimeSince.apk)
 
 </div>
 
@@ -107,7 +107,7 @@ Time since… is free software under the [GNU General Public License v3.0](LICEN
 
 <div align="center">
 
-# 🇩🇪 Time since… – Deutsch
+# <img src="docs/flag-de.svg" height="26" alt="" /> Time since… – Deutsch
 
 **Ein ruhiges Startbildschirm-Widget, das zeigt, wie lange etwas her ist.**
 
