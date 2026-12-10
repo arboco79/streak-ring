@@ -13,8 +13,8 @@ android {
         applicationId = "de.zeitseit.widget"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "1.1.0"
+        versionCode = 8
+        versionName = "1.1.1"
     }
 
     signingConfigs {
@@ -76,6 +76,8 @@ dependencies {
 
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
+    // Glance pulls WorkManager 2.7.1, whose R8 rules break with AGP 9 (crash on start). Pin a current version.
+    implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.datastore.preferences)
 
     testImplementation(libs.junit)
