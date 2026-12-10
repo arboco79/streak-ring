@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 – 2026-12-10
+
+### Fixed
+- Tapping the widget did nothing in release builds; it now switches between Day and Milestone again. R8 had removed the constructor Glance uses to create the tap action.
+- Changing colour or background via long-press → widget settings sometimes left the widget half updated (new text colour on the old background). The widget is now redrawn once more right after saving.
+
 ## 1.1.1 – 2026-12-10
 
 ### Fixed

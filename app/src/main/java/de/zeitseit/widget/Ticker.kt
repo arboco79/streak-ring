@@ -53,6 +53,23 @@ object Ticker {
         }
     }
 
+    /**
+     * Zeichnet alle Widgets in etwa einer Sekunde noch einmal neu (danach läuft der Minutentakt weiter).
+     * Nötig nach dem Einrichten: Solange die Einrichtungsseite über dem Startbildschirm liegt, übernehmen
+     * manche Launcher (u. a. Samsung, Pixel) das erste Update nur teilweise – z. B. neue Schrift- und
+     * Ringfarbe, aber noch den alten Hintergrund.
+     */
+    fun refreshSoon(context: Context) {
+        val am = context.getSystemService(AlarmManager::class.java) ?: return
+        val at = System.currentTimeMillis() + 1_000L
+        val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+        if (exactAllowed) {
+            am.setExact(AlarmManager.RTC, at, pendingIntent(context))
+        } else {
+            am.setWindow(AlarmManager.RTC, at, 1_000L, pendingIntent(context))
+        }
+    }
+
     fun cancel(context: Context) {
         context.getSystemService(AlarmManager::class.java)?.cancel(pendingIntent(context))
     }

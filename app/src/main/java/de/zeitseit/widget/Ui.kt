@@ -307,7 +307,7 @@ class ConfigActivity : ComponentActivity() {
                 if (it[Keys.MODE] == null) it[Keys.MODE] = MODE_TAG
             }
             ZeitWidget().update(this@ConfigActivity, glanceId)
-            Ticker.schedule(this@ConfigActivity)
+            Ticker.refreshSoon(this@ConfigActivity)
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
             finish()
         }
