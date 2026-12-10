@@ -34,4 +34,7 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: Time Since v1.0.${{ github.run_number }}
           files: TimeSince.apk
+          body: |
+            Android-App mit Startbildschirm-Widget „Time since...“ (ab Android 8.0).
+            `TimeSince.apk` herunterladen, auf dem Handy öffnen und installieren.
           make_latest: true
