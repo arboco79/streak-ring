@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,7 +21,17 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
+      - name: APK umbenennen
+        run: cp app/build/outputs/apk/release/app-release.apk TimeSince.apk
       - uses: actions/upload-artifact@v4
         with:
           name: ZeitSeit-apk
           path: app/build/outputs/apk/release/*.apk
+      - name: Als Release veröffentlichen
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Time Since v1.0.${{ github.run_number }}
+          files: TimeSince.apk
+          make_latest: true

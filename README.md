@@ -23,9 +23,8 @@ A home screen widget that shows how long ago something happened. It uses a progr
 
 ### Option A – download the APK
 
-1. Open **[Actions → Build APK](https://github.com/arboco79/time-since-widget/actions/workflows/build-apk.yml)** and pick the latest successful run.
-2. Download the **`ZeitSeit-apk`** artifact under *Artifacts*. You need to be signed in to GitHub. Unzip it.
-3. Copy the `.apk` to your phone and open it. Allow installing from this source when Android asks.
+1. Download **`TimeSince.apk`** from the **[latest release](https://github.com/arboco79/time-since-widget/releases/latest)**. You can open the link directly on your phone.
+2. Open the file. Allow installing from this source when Android asks.
 
 ### Option B – build it yourself
 
@@ -55,7 +54,7 @@ From the command line, with JDK 17 or newer:
 | `app/src/main/java/.../ZeitWidget.kt` | The widget (Jetpack Glance) with its four layouts |
 | `app/src/main/java/.../Ticker.kt` | Minute updates, boot/time-change handling, widget receiver |
 | `app/src/main/java/.../Ui.kt` | Overview app and configuration screen (Jetpack Compose, Material 3) |
-| `.github/workflows/build-apk.yml` | Builds the APK on every push |
+| `.github/workflows/build-apk.yml` | Builds the APK on every push and publishes it as a release |
 
 **Tech:** Kotlin, Jetpack Glance 1.1, Jetpack Compose / Material 3, minSdk 26 (Android 8.0), targetSdk 35.
 
@@ -86,7 +85,7 @@ Ein Startbildschirm-Widget, das anzeigt, wie lange etwas her ist. Es zeigt einen
 
 ## Installation
 
-- **APK:** Unter **[Actions → Build APK](https://github.com/arboco79/time-since-widget/actions/workflows/build-apk.yml)** den letzten erfolgreichen Lauf öffnen und das Artefakt **`ZeitSeit-apk`** herunterladen. Dafür musst du bei GitHub angemeldet sein. Dann entpacken und die APK auf dem Handy installieren.
+- **APK:** **`TimeSince.apk`** aus dem **[neuesten Release](https://github.com/arboco79/time-since-widget/releases/latest)** herunterladen. Den Link kannst du direkt auf dem Handy öffnen. Dann die Datei öffnen und die Installation aus dieser Quelle erlauben.
 - **Selbst bauen:** Den Ordner in Android Studio öffnen und auf ▶ *Run* tippen.
 
 ## Bedienung
