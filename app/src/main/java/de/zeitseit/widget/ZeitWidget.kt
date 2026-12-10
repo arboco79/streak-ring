@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
@@ -56,6 +58,9 @@ object Keys {
     val TITLE = stringPreferencesKey("title")
     val MODE = stringPreferencesKey("mode")
     val TICK = longPreferencesKey("tick") // ändert sich jede Minute → Widget wird neu gezeichnet
+    val ACCENT = intPreferencesKey("accent")
+    val DARK = booleanPreferencesKey("dark")
+    val ALPHA = intPreferencesKey("alpha")
 }
 
 class ZeitWidget : GlanceAppWidget() {
@@ -84,7 +89,7 @@ class ToggleModeAction : ActionCallback {
 
 private fun color(argb: Int) = ColorProvider(Color(argb))
 
-private fun style(size: TextUnit, argb: Int = Palette.FG, bold: Boolean = false, center: Boolean = false) =
+private fun style(size: TextUnit, argb: Int, bold: Boolean = false, center: Boolean = false) =
     TextStyle(
         color = color(argb),
         fontSize = size,
@@ -96,11 +101,13 @@ private fun style(size: TextUnit, argb: Int = Palette.FG, bold: Boolean = false,
 private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int) {
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
+    val t = WidgetTheme.from(prefs)
     val glass = Painter.glass(
         wPx = (size.width.value * density).toInt(),
         hPx = (size.height.value * density).toInt(),
         radiusPx = 24f * density,
         rimPx = 1.2f * density,
+        theme = t,
     )
     val start = prefs[Keys.START]
 
@@ -121,7 +128,7 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
                 modifier = GlanceModifier.fillMaxSize().padding(16.dp).clickable(actionStartActivity(intent)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Tippen, um den Startzeitpunkt festzulegen", style = style(14.sp, center = true))
+                Text("Tippen, um den Startzeitpunkt festzulegen", style = style(14.sp, t.fg, center = true))
             }
         } else {
             val mode = prefs[Keys.MODE] ?: MODE_TAG
@@ -137,10 +144,10 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
                 val tall = h >= 120.dp
                 val wide = w >= 220.dp
                 when {
-                    tall && wide -> Large(st, mode, title, since, density, h, w)
-                    tall -> Square(st, mode, title, density, h, w)
-                    wide -> Wide(st, mode, title, density, h)
-                    else -> Small(st, density, h)
+                    tall && wide -> Large(t, st, mode, title, since, density, h, w)
+                    tall -> Square(t, st, mode, title, density, h, w)
+                    wide -> Wide(t, st, mode, title, density, h)
+                    else -> Small(t, st, density, h)
                 }
             }
         }
@@ -148,92 +155,92 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
 }
 
 @Composable
-private fun Ring(st: RingState, ringDp: Dp, density: Float, withLabel: Boolean) {
+private fun Ring(t: WidgetTheme, st: RingState, ringDp: Dp, density: Float, withLabel: Boolean) {
     val px = (ringDp.value * density).toInt()
     val stroke = (ringDp.value * 0.09f).coerceAtLeast(4f) * density
     Box(modifier = GlanceModifier.size(ringDp), contentAlignment = Alignment.Center) {
         Image(
-            provider = ImageProvider(Painter.ring(px, stroke, st.frac)),
+            provider = ImageProvider(Painter.ring(px, stroke, st.frac, t)),
             contentDescription = null,
             modifier = GlanceModifier.size(ringDp),
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(st.big, style = style((ringDp.value * 0.26f).sp, bold = true, center = true), maxLines = 1)
+            Text(st.big, style = style((ringDp.value * 0.26f).sp, t.fg, bold = true, center = true), maxLines = 1)
             if (withLabel) {
-                Text(st.label, style = style((ringDp.value * 0.09f).coerceAtLeast(10f).sp, Palette.SUB, center = true), maxLines = 1)
+                Text(st.label, style = style((ringDp.value * 0.09f).coerceAtLeast(10f).sp, t.sub, center = true), maxLines = 1)
             }
         }
     }
 }
 
 @Composable
-private fun Dot(active: Boolean) {
+private fun Dot(t: WidgetTheme, active: Boolean) {
     Box(
         modifier = GlanceModifier.size(6.dp).cornerRadius(3.dp)
-            .background(Color(if (active) Palette.ACCENT else Palette.DOT_OFF)),
+            .background(Color(if (active) t.accent else t.dotOff)),
     ) {}
 }
 
 @Composable
-private fun DotsColumn(mode: String) {
+private fun DotsColumn(t: WidgetTheme, mode: String) {
     Column {
-        Dot(mode == MODE_TAG)
+        Dot(t, mode == MODE_TAG)
         Spacer(GlanceModifier.height(5.dp))
-        Dot(mode == MODE_ZIEL)
+        Dot(t, mode == MODE_ZIEL)
     }
 }
 
 @Composable
-private fun DotsRow(mode: String) {
+private fun DotsRow(t: WidgetTheme, mode: String) {
     Row {
-        Dot(mode == MODE_TAG)
+        Dot(t, mode == MODE_TAG)
         Spacer(GlanceModifier.width(5.dp))
-        Dot(mode == MODE_ZIEL)
+        Dot(t, mode == MODE_ZIEL)
     }
 }
 
 /** 4×1 – Ring links, Text daneben, Ansichtspunkte rechts. */
 @Composable
-private fun Wide(st: RingState, mode: String, title: String, density: Float, h: Dp) {
+private fun Wide(t: WidgetTheme, st: RingState, mode: String, title: String, density: Float, h: Dp) {
     val ring = (h.value - 16f).coerceIn(40f, 72f).dp
     Row(
         modifier = GlanceModifier.fillMaxSize().padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Ring(st, ring, density, withLabel = false)
+        Ring(t, st, ring, density, withLabel = false)
         Spacer(GlanceModifier.width(14.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
             if (title.isNotBlank() && h >= 64.dp) {
-                Text(title, style = style(11.sp, Palette.SUB), maxLines = 1)
+                Text(title, style = style(11.sp, t.sub), maxLines = 1)
             }
-            Text(st.main, style = style(19.sp, bold = true), maxLines = 1)
-            Text(st.sub, style = style(11.sp, Palette.SUB), maxLines = 1)
+            Text(st.main, style = style(19.sp, t.fg, bold = true), maxLines = 1)
+            Text(st.sub, style = style(11.sp, t.sub), maxLines = 1)
         }
         Spacer(GlanceModifier.width(10.dp))
-        DotsColumn(mode)
+        DotsColumn(t, mode)
     }
 }
 
 /** 2×1 – Ring mit Tagen bzw. Prozent, daneben die Uhrzeit im laufenden Tag. */
 @Composable
-private fun Small(st: RingState, density: Float, h: Dp) {
+private fun Small(t: WidgetTheme, st: RingState, density: Float, h: Dp) {
     val ring = (h.value - 16f).coerceIn(36f, 60f).dp
     Row(
         modifier = GlanceModifier.fillMaxSize().padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Ring(st, ring, density, withLabel = false)
+        Ring(t, st, ring, density, withLabel = false)
         Spacer(GlanceModifier.width(10.dp))
         Column {
-            Text(st.label, style = style(11.sp, Palette.SUB), maxLines = 1)
-            Text(st.hm, style = style(19.sp, bold = true), maxLines = 1)
+            Text(st.label, style = style(11.sp, t.sub), maxLines = 1)
+            Text(st.hm, style = style(19.sp, t.fg, bold = true), maxLines = 1)
         }
     }
 }
 
 /** 2×2 – großer Ring, darunter die Hauptzeile. */
 @Composable
-private fun Square(st: RingState, mode: String, title: String, density: Float, h: Dp, w: Dp) {
+private fun Square(t: WidgetTheme, st: RingState, mode: String, title: String, density: Float, h: Dp, w: Dp) {
     val ring = minOf(w.value - 32f, h.value - 74f).coerceIn(56f, 150f).dp
     Column(
         modifier = GlanceModifier.fillMaxSize().padding(12.dp),
@@ -241,36 +248,36 @@ private fun Square(st: RingState, mode: String, title: String, density: Float, h
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (title.isNotBlank()) {
-            Text(title, style = style(11.sp, Palette.SUB, center = true), maxLines = 1)
+            Text(title, style = style(11.sp, t.sub, center = true), maxLines = 1)
             Spacer(GlanceModifier.height(4.dp))
         }
-        Ring(st, ring, density, withLabel = true)
+        Ring(t, st, ring, density, withLabel = true)
         Spacer(GlanceModifier.height(8.dp))
-        Text(st.main, style = style(13.sp, bold = true, center = true), maxLines = 1)
+        Text(st.main, style = style(13.sp, t.fg, bold = true, center = true), maxLines = 1)
         Spacer(GlanceModifier.height(6.dp))
-        DotsRow(mode)
+        DotsRow(t, mode)
     }
 }
 
 /** 4×2 – großer Ring links, rechts Titel, Startzeit, Hauptzeile, Zusatzzeile. */
 @Composable
-private fun Large(st: RingState, mode: String, title: String, since: String, density: Float, h: Dp, w: Dp) {
+private fun Large(t: WidgetTheme, st: RingState, mode: String, title: String, since: String, density: Float, h: Dp, w: Dp) {
     val ring = minOf(h.value - 32f, w.value * 0.42f).coerceIn(70f, 160f).dp
     Row(
         modifier = GlanceModifier.fillMaxSize().padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Ring(st, ring, density, withLabel = true)
+        Ring(t, st, ring, density, withLabel = true)
         Spacer(GlanceModifier.width(16.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
             val head = if (title.isNotBlank()) "$title · $since" else since
-            Text(head, style = style(11.sp, Palette.SUB), maxLines = 2)
+            Text(head, style = style(11.sp, t.sub), maxLines = 2)
             Spacer(GlanceModifier.height(6.dp))
-            Text(st.main, style = style(20.sp, bold = true), maxLines = 1)
+            Text(st.main, style = style(20.sp, t.fg, bold = true), maxLines = 1)
             Spacer(GlanceModifier.height(4.dp))
-            Text(st.sub, style = style(12.sp, Palette.SUB), maxLines = 2)
+            Text(st.sub, style = style(12.sp, t.sub), maxLines = 2)
             Spacer(GlanceModifier.height(10.dp))
-            DotsRow(mode)
+            DotsRow(t, mode)
         }
     }
 }

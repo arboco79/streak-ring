@@ -6,23 +6,55 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
+import androidx.datastore.preferences.core.Preferences
 
-/** Farben des Designs (helles Glas, Ring in Orange). */
-object Palette {
-    val ACCENT = 0xFFF28C38.toInt()
-    val TRACK = 0x1A111418          // 10 % Schwarz
-    val GLASS = 0xB3FFFFFF.toInt()  // Weiß, 70 % deckend
-    val RIM_TOP = 0xD9FFFFFF.toInt()
-    val RIM_BOTTOM = 0x40FFFFFF
-    val FG = 0xFF111418.toInt()
-    val SUB = 0xFF3A414C.toInt()
-    val DOT_OFF = 0x2E111418
+/** Setzt die Deckkraft (0–100 %) einer ARGB-Farbe. */
+fun withAlpha(color: Int, percent: Int): Int =
+    (color and 0x00FFFFFF) or ((percent.coerceIn(0, 100) * 255 / 100) shl 24)
+
+/** Aussehen eines Widgets – wird pro Widget gespeichert und in der App eingestellt. */
+data class WidgetTheme(
+    val accent: Int = DEFAULT_ACCENT,
+    val dark: Boolean = false,
+    val alpha: Int = DEFAULT_ALPHA,
+) {
+    val glass: Int get() = withAlpha(if (dark) 0xFF111418.toInt() else 0xFFFFFFFF.toInt(), alpha)
+    val rimTop: Int get() = if (dark) 0x40FFFFFF else 0xD9FFFFFF.toInt()
+    val rimBottom: Int get() = if (dark) 0x0DFFFFFF else 0x40FFFFFF
+    val track: Int get() = if (dark) 0x24FFFFFF else 0x1A111418
+    val fg: Int get() = if (dark) 0xFFF5F5F5.toInt() else 0xFF111418.toInt()
+    val sub: Int get() = if (dark) 0xFFB4BAC4.toInt() else 0xFF3A414C.toInt()
+    val dotOff: Int get() = if (dark) 0x40FFFFFF else 0x2E111418
+
+    companion object {
+        val DEFAULT_ACCENT = 0xFFF28C38.toInt()
+        const val DEFAULT_ALPHA = 70
+
+        /** Vorgaben für die Ringfarbe (Name zu Farbe). */
+        val PRESETS: List<Pair<String, Int>> = listOf(
+            "Orange" to 0xFFF28C38.toInt(),
+            "Rot" to 0xFFE5484D.toInt(),
+            "Pink" to 0xFFE93D82.toInt(),
+            "Violett" to 0xFF7C5CFF.toInt(),
+            "Blau" to 0xFF3B82F6.toInt(),
+            "Petrol" to 0xFF1FA68E.toInt(),
+            "Grün" to 0xFF46A758.toInt(),
+            "Gelb" to 0xFFF5B700.toInt(),
+            "Grau" to 0xFF6B7280.toInt(),
+        )
+
+        fun from(prefs: Preferences) = WidgetTheme(
+            accent = prefs[Keys.ACCENT] ?: DEFAULT_ACCENT,
+            dark = prefs[Keys.DARK] ?: false,
+            alpha = prefs[Keys.ALPHA] ?: DEFAULT_ALPHA,
+        )
+    }
 }
 
 /** Zeichnet Ring und Glasfläche als Bitmaps – Widgets selbst können keine Bögen zeichnen. */
 object Painter {
 
-    fun ring(sizePx: Int, strokePx: Float, frac: Float): Bitmap {
+    fun ring(sizePx: Int, strokePx: Float, frac: Float, theme: WidgetTheme): Bitmap {
         val size = sizePx.coerceAtLeast(8)
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -33,18 +65,18 @@ object Painter {
         }
         val inset = strokePx / 2f
         val r = RectF(inset, inset, size - inset, size - inset)
-        p.color = Palette.TRACK
+        p.color = theme.track
         c.drawOval(r, p)
         val f = frac.coerceIn(0f, 1f)
         if (f > 0f) {
-            p.color = Palette.ACCENT
+            p.color = theme.accent
             c.drawArc(r, -90f, 360f * f, false, p)
         }
         return bmp
     }
 
-    /** Milchglas: 70 % Weiß, dazu ein Lichtrand, der nach unten ausläuft. */
-    fun glass(wPx: Int, hPx: Int, radiusPx: Float, rimPx: Float): Bitmap {
+    /** Glasfläche in der gewählten Deckkraft, dazu ein Lichtrand, der nach unten ausläuft. */
+    fun glass(wPx: Int, hPx: Int, radiusPx: Float, rimPx: Float, theme: WidgetTheme): Bitmap {
         val w = wPx.coerceAtLeast(8)
         val h = hPx.coerceAtLeast(8)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -52,13 +84,13 @@ object Painter {
         val half = rimPx / 2f
         val rect = RectF(half, half, w - half, h - half)
 
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.GLASS }
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = theme.glass }
         c.drawRoundRect(rect, radiusPx, radiusPx, fill)
 
         val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = rimPx
-            shader = LinearGradient(0f, 0f, 0f, h.toFloat(), Palette.RIM_TOP, Palette.RIM_BOTTOM, Shader.TileMode.CLAMP)
+            shader = LinearGradient(0f, 0f, 0f, h.toFloat(), theme.rimTop, theme.rimBottom, Shader.TileMode.CLAMP)
         }
         c.drawRoundRect(rect, radiusPx, radiusPx, rim)
         return bmp

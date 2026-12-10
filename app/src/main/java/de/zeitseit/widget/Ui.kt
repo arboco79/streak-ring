@@ -8,6 +8,32 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -175,18 +201,23 @@ class ConfigActivity : ComponentActivity() {
             val prefs = getAppWidgetState(this@ConfigActivity, PreferencesGlanceStateDefinition, glanceId)
             val initialStart = prefs[Keys.START] ?: (System.currentTimeMillis() / 60_000L * 60_000L)
             val initialTitle = prefs[Keys.TITLE].orEmpty()
+            val initialTheme = WidgetTheme.from(prefs)
 
             setContent {
                 AppTheme {
                     ConfigScreen(
                         initialTitle = initialTitle,
                         initialStart = initialStart,
+                        initialTheme = initialTheme,
                         onCancel = { finish() },
-                        onSave = { title, start ->
+                        onSave = { title, start, theme ->
                             lifecycleScope.launch {
                                 updateAppWidgetState(this@ConfigActivity, glanceId) {
                                     it[Keys.START] = start
                                     it[Keys.TITLE] = title.trim()
+                                    it[Keys.ACCENT] = theme.accent
+                                    it[Keys.DARK] = theme.dark
+                                    it[Keys.ALPHA] = theme.alpha
                                     if (it[Keys.MODE] == null) it[Keys.MODE] = MODE_TAG
                                 }
                                 ZeitWidget().update(this@ConfigActivity, glanceId)
@@ -202,29 +233,47 @@ class ConfigActivity : ComponentActivity() {
     }
 }
 
+private fun parseHex(text: String): Int? {
+    val clean = text.trim().removePrefix("#")
+    if (clean.length != 6 || clean.any { it.lowercaseChar() !in "0123456789abcdef" }) return null
+    return (0xFF000000.toInt()) or clean.toInt(16)
+}
+
+private fun toHex(color: Int): String = "#%06X".format(color and 0xFFFFFF)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ConfigScreen(
     initialTitle: String,
     initialStart: Long,
+    initialTheme: WidgetTheme,
     onCancel: () -> Unit,
-    onSave: (String, Long) -> Unit,
+    onSave: (String, Long, WidgetTheme) -> Unit,
 ) {
     val zone = ZoneId.systemDefault()
     val initial = remember { LocalDateTime.ofInstant(Instant.ofEpochMilli(initialStart), zone) }
     var title by remember { mutableStateOf(initialTitle) }
     var date by remember { mutableStateOf(initial.toLocalDate()) }
     var time by remember { mutableStateOf(initial.toLocalTime().withSecond(0).withNano(0)) }
+    var accent by remember { mutableIntStateOf(initialTheme.accent) }
+    var dark by remember { mutableStateOf(initialTheme.dark) }
+    var alpha by remember { mutableFloatStateOf(initialTheme.alpha.toFloat()) }
+    var hex by remember { mutableStateOf(toHex(initialTheme.accent)) }
     var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
     val startMs = LocalDateTime.of(date, time).atZone(zone).toInstant().toEpochMilli()
+    val theme = WidgetTheme(accent = accent, dark = dark, alpha = alpha.roundToInt())
 
     Scaffold { pad ->
         Column(
             modifier = Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Startzeitpunkt festlegen", style = MaterialTheme.typography.headlineSmall)
+            Text("Widget einrichten", style = MaterialTheme.typography.headlineSmall)
+
+            WidgetPreview(theme, TimeFormat.state(startMs, System.currentTimeMillis(), MODE_TAG))
+
+            Text("Startzeitpunkt", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it.take(40) },
@@ -241,21 +290,66 @@ private fun ConfigScreen(
                     Text(time.format(DateTimeFormatter.ofPattern("HH:mm")) + " Uhr")
                 }
             }
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+
+            Text("Ringfarbe", style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Vorschau", style = MaterialTheme.typography.labelMedium)
-                    val st = TimeFormat.state(startMs, System.currentTimeMillis(), MODE_TAG)
-                    Text(st.main, style = MaterialTheme.typography.headlineSmall)
-                    Text(st.sub, style = MaterialTheme.typography.bodySmall)
+                WidgetTheme.PRESETS.forEach { (name, color) ->
+                    val selected = color == accent
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color(color))
+                            .border(
+                                width = if (selected) 3.dp else 0.dp,
+                                color = if (selected) Color(0xFF111418) else Color.Transparent,
+                                shape = CircleShape,
+                            )
+                            .clickable(onClickLabel = name) {
+                                accent = color
+                                hex = toHex(color)
+                            }
+                            .semantics { contentDescription = name },
+                    )
                 }
             }
+            OutlinedTextField(
+                value = hex,
+                onValueChange = {
+                    hex = it.take(7)
+                    parseHex(hex)?.let { c -> accent = c }
+                },
+                label = { Text("Eigene Farbe (HEX, z. B. #F28C38)") },
+                singleLine = true,
+                isError = parseHex(hex) == null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Text("Hintergrund", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilterChip(selected = !dark, onClick = { dark = false }, label = { Text("Hell") })
+                FilterChip(selected = dark, onClick = { dark = true }, label = { Text("Dunkel") })
+            }
+
+            Text("Deckkraft: ${alpha.roundToInt()} %", style = MaterialTheme.typography.titleMedium)
+            Slider(
+                value = alpha,
+                onValueChange = { alpha = it },
+                valueRange = 0f..100f,
+                steps = 19,
+            )
+            Text(
+                "0 % = komplett durchsichtig, 100 % = deckend",
+                style = MaterialTheme.typography.bodySmall,
+            )
+
             Row {
                 TextButton(onClick = onCancel) { Text("Abbrechen") }
                 Spacer(Modifier.width(12.dp))
-                Button(onClick = { onSave(title, startMs) }) { Text("Speichern") }
+                Button(onClick = { onSave(title, startMs, theme) }) { Text("Speichern") }
             }
         }
     }
@@ -300,3 +394,54 @@ private fun ConfigScreen(
     }
 }
 
+/** Vorschau des 4×1-Widgets – halb auf hellem, halb auf dunklem Hintergrund, damit man die Transparenz sieht. */
+@Composable
+private fun WidgetPreview(t: WidgetTheme, st: RingState) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(150.dp)
+            .clip(RoundedCornerShape(20.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(Modifier.matchParentSize()) {
+            Box(
+                Modifier.weight(1f).fillMaxHeight().background(
+                    Brush.linearGradient(listOf(Color(0xFFFFC4A3), Color(0xFFC9B8FF), Color(0xFFA9D8FF))),
+                ),
+            )
+            Box(
+                Modifier.weight(1f).fillMaxHeight().background(
+                    Brush.linearGradient(listOf(Color(0xFF1F6F8B), Color(0xFF2D2140), Color(0xFF8A4A2A))),
+                ),
+            )
+        }
+        Row(
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .fillMaxWidth()
+                .height(88.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color(t.glass))
+                .border(1.dp, Brush.verticalGradient(listOf(Color(t.rimTop), Color(t.rimBottom))), RoundedCornerShape(24.dp))
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val sw = 6.dp.toPx()
+                    val inset = sw / 2
+                    val arcSize = Size(size.width - sw, size.height - sw)
+                    drawArc(Color(t.track), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(sw))
+                    drawArc(Color(t.accent), -90f, 360f * st.frac.coerceIn(0f, 1f), false, Offset(inset, inset), arcSize, style = Stroke(sw, cap = StrokeCap.Round))
+                }
+                Text(st.big, color = Color(t.fg), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(st.main, color = Color(t.fg), fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 1)
+                Text(st.sub, color = Color(t.sub), fontSize = 11.sp, maxLines = 1)
+            }
+        }
+    }
+}
