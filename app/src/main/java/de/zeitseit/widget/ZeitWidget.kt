@@ -26,6 +26,7 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
@@ -83,13 +84,39 @@ class ZeitWidget : GlanceAppWidget() {
     }
 }
 
+/**
+ * Zeichnet Widgets direkt, ohne Glance-Session.
+ *
+ * Glance hält für jedes Widget eine Session in einem WorkManager-Job. Samsung (One UI) beendet
+ * diesen Job wenige Sekunden, nachdem die App den Vordergrund verlässt ("background restriction"),
+ * und verschiebt ihn auf unbestimmte Zeit – dann kommen Farbwechsel und Antippen nicht mehr an.
+ * Hier wird die Oberfläche einmalig berechnet und sofort an den Launcher übergeben.
+ */
+object WidgetRenderer {
+    suspend fun render(context: Context, glanceId: GlanceId) {
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+        renderInternal(context, appWidgetId, glanceId)
+    }
+
+    suspend fun render(context: Context, appWidgetId: Int) {
+        val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
+        renderInternal(context, appWidgetId, glanceId)
+    }
+
+    private suspend fun renderInternal(context: Context, appWidgetId: Int, glanceId: GlanceId) {
+        val manager = AppWidgetManager.getInstance(context)
+        val views = ZeitWidget().compose(context, glanceId, options = manager.getAppWidgetOptions(appWidgetId))
+        manager.updateAppWidget(appWidgetId, views)
+    }
+}
+
 /** Antippen: zwischen Tag und Meilenstein wechseln. */
 class ToggleModeAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         updateAppWidgetState(context, glanceId) { prefs ->
             prefs[Keys.MODE] = if (prefs[Keys.MODE] == MODE_ZIEL) MODE_TAG else MODE_ZIEL
         }
-        ZeitWidget().update(context, glanceId)
+        WidgetRenderer.render(context, glanceId)
     }
 }
 
@@ -213,10 +240,14 @@ private fun Dot(t: WidgetTheme, active: Boolean) {
             modifier = GlanceModifier.size(6.dp),
             colorFilter = ColorFilter.tint(color(t.accent)),
         )
+        // Auch hier immer einen Tint setzen: Der Launcher übernimmt beim Neuzeichnen die alte
+        // Ansicht und setzt einen früheren Tint (Ringfarbe) sonst nicht zurück. Die Deckkraft
+        // steckt im Drawable, der Tint (SRC_IN) liefert nur die deckende Grundfarbe.
         else -> Image(
             provider = ImageProvider(if (t.dark) R.drawable.widget_dot_off_dark else R.drawable.widget_dot_off_light),
             contentDescription = null,
             modifier = GlanceModifier.size(6.dp),
+            colorFilter = ColorFilter.tint(color(t.dotOff or 0xFF000000.toInt())),
         )
     }
 }

@@ -19,7 +19,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -306,7 +306,7 @@ class ConfigActivity : ComponentActivity() {
                 it[Keys.ALPHA] = theme.alpha
                 if (it[Keys.MODE] == null) it[Keys.MODE] = MODE_TAG
             }
-            ZeitWidget().update(this@ConfigActivity, glanceId)
+            WidgetRenderer.render(this@ConfigActivity, glanceId)
             Ticker.refreshSoon(this@ConfigActivity)
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
             finish()
@@ -373,9 +373,11 @@ private fun ConfigScreen(
             }
 
             Text("Ringfarbe", style = MaterialTheme.typography.titleMedium)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            // Umbrechend statt seitlich scrollbar: Auf schmalen Displays lagen sonst
+            // einige Farben unsichtbar außerhalb des Bildschirms.
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 WidgetTheme.PRESETS.forEach { (name, color) ->
                     val selected = color == accent

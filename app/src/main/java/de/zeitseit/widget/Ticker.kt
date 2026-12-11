@@ -3,10 +3,11 @@ package de.zeitseit.widget
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.annotation.SuppressLint
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.GlanceAppWidget
 import android.appwidget.AppWidgetManager
@@ -76,10 +77,12 @@ object Ticker {
 
     /** Alle Widgets neu zeichnen und den nächsten Takt planen (oder stoppen, wenn keins mehr da ist). */
     suspend fun refreshAll(context: Context) {
-        val ids = GlanceAppWidgetManager(context).getGlanceIds(ZeitWidget::class.java)
+        // Direkt beim System nachfragen statt bei Glance: Glance registriert Widgets nur in
+        // GlanceAppWidgetReceiver.onUpdate, das hier bewusst übersprungen wird.
+        val ids = AppWidgetManager.getInstance(context)
+            .getAppWidgetIds(ComponentName(context, ZeitWidgetReceiver::class.java))
         TickClock.tick()
-        val widget = ZeitWidget()
-        ids.forEach { id -> widget.update(context, id) }
+        ids.forEach { id -> WidgetRenderer.render(context, id) }
         if (ids.isEmpty()) cancel(context) else schedule(context)
     }
 }
@@ -119,9 +122,22 @@ class BootReceiver : BroadcastReceiver() {
 class ZeitWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = ZeitWidget()
 
+    // Bewusst ohne super: Glance würde dafür seine Session per WorkManager starten,
+    // die Samsung im Hintergrund abbricht. Stattdessen direkt zeichnen.
+    @SuppressLint("MissingSuperCall")
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        runAsync(context) { ctx -> appWidgetIds.forEach { WidgetRenderer.render(ctx, it) } }
         Ticker.schedule(context)
+    }
+
+    @SuppressLint("MissingSuperCall")
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle,
+    ) {
+        runAsync(context) { WidgetRenderer.render(it, appWidgetId) }
     }
 
     override fun onEnabled(context: Context) {
