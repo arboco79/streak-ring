@@ -62,4 +62,46 @@
         <item quantity="one">%d Jahr</item>
         <item quantity="other">%d Jahren</item>
     </plurals>
+
+    <!-- App and config screen -->
+    <string name="main_intro">Lege das Widget auf den Startbildschirm und wähle Datum und Uhrzeit. Antippen des Widgets wechselt zwischen Tag und Meilenstein. Du kannst mehrere Widgets mit eigenem Startzeitpunkt anlegen.</string>
+    <string name="add_widget">Widget zum Startbildschirm hinzufügen</string>
+    <string name="add_widget_unsupported">Bitte über das Widget-Menü des Startbildschirms hinzufügen.</string>
+    <string name="your_widgets">Deine Widgets</string>
+    <string name="no_widgets">Noch kein Widget platziert.</string>
+    <string name="untitled">Ohne Bezeichnung</string>
+    <string name="not_set_up">noch nicht eingerichtet</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="milestone">Meilenstein</string>
+    <string name="mode_day">Tag</string>
+    <string name="goal_auto">Automatisch</string>
+    <string name="goal_custom">Eigenes Ziel</string>
+    <string name="goal_amount">Anzahl</string>
+    <string name="goal_amount_error">Bitte eine Zahl von 1 bis %d eingeben</string>
+    <string name="goal_hint_custom">Ist das Ziel erreicht, zeigt das Widget einen Tag lang „Ziel erreicht“ und wählt danach automatisch das nächste Ziel.</string>
+    <string name="goal_hint_auto">1 Woche → 2 Wochen → 30 Tage → 50 → 100 → 200 Tage → 1 Jahr → … – das Widget wählt immer das nächste Ziel.</string>
+    <string name="config_title">Widget einrichten</string>
+    <string name="start_time">Startzeitpunkt</string>
+    <string name="label_optional">Bezeichnung (optional)</string>
+    <string name="time_suffix">%s Uhr</string>
+    <string name="ring_color">Ringfarbe</string>
+    <string name="custom_color">Eigene Farbe (HEX, z. B. #F28C38)</string>
+    <string name="background">Hintergrund</string>
+    <string name="light">Hell</string>
+    <string name="dark">Dunkel</string>
+    <string name="opacity">Deckkraft: %d %%</string>
+    <string name="opacity_hint" formatted="false">0 % = komplett durchsichtig, 100 % = deckend</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="save">Speichern</string>
+    <string name="widget_tap_to_set_up">Tippen, um den Startzeitpunkt festzulegen</string>
+    <string name="widget_a11y_mode">Ansicht %s, antippen zum Wechseln</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_red">Rot</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_violet">Violett</string>
+    <string name="color_blue">Blau</string>
+    <string name="color_teal">Petrol</string>
+    <string name="color_green">Grün</string>
+    <string name="color_yellow">Gelb</string>
+    <string name="color_gray">Grau</string>
 </resources>

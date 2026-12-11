@@ -190,7 +190,7 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
                 modifier = GlanceModifier.fillMaxSize().padding(16.dp).clickable(actionStartActivity(intent)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Tippen, um den Startzeitpunkt festzulegen", style = style(14.sp, t.fg, center = true))
+                Text(context.getString(R.string.widget_tap_to_set_up), style = style(14.sp, t.fg, center = true))
             }
         } else {
             val mode = prefs[Keys.MODE] ?: MODE_TAG
@@ -198,8 +198,8 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
             val st = TimeFormat.state(start, nowMs, mode, words, goal = Keys.goal(prefs))
             val title = prefs[Keys.TITLE].orEmpty()
             val since = words.text(W.SINCE, TimeFormat.formatDateTime(start, words))
-            val modeName = if (mode == MODE_ZIEL) "Meilenstein" else "Tag"
-            val description = listOf(title, st.main, st.sub, "Ansicht $modeName, antippen zum Wechseln")
+            val modeName = context.getString(if (mode == MODE_ZIEL) R.string.milestone else R.string.mode_day)
+            val description = listOf(title, st.main, st.sub, context.getString(R.string.widget_a11y_mode, modeName))
                 .filter { it.isNotBlank() }.joinToString(", ")
             Box(
                 modifier = GlanceModifier.fillMaxSize()

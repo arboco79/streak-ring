@@ -32,16 +32,17 @@ data class WidgetTheme(
         const val DEFAULT_ALPHA = 70
 
         /** Vorgaben für die Ringfarbe (Name zu Farbe). */
-        val PRESETS: List<Pair<String, Int>> = listOf(
-            "Orange" to 0xFFF28C38.toInt(),
-            "Rot" to 0xFFE5484D.toInt(),
-            "Pink" to 0xFFE93D82.toInt(),
-            "Violett" to 0xFF7C5CFF.toInt(),
-            "Blau" to 0xFF3B82F6.toInt(),
-            "Petrol" to 0xFF1FA68E.toInt(),
-            "Grün" to 0xFF46A758.toInt(),
-            "Gelb" to 0xFFF5B700.toInt(),
-            "Grau" to 0xFF6B7280.toInt(),
+        /** Preset ring colours: name resource and colour. */
+        val PRESETS: List<Pair<Int, Int>> = listOf(
+            R.string.color_orange to 0xFFF28C38.toInt(),
+            R.string.color_red to 0xFFE5484D.toInt(),
+            R.string.color_pink to 0xFFE93D82.toInt(),
+            R.string.color_violet to 0xFF7C5CFF.toInt(),
+            R.string.color_blue to 0xFF3B82F6.toInt(),
+            R.string.color_teal to 0xFF1FA68E.toInt(),
+            R.string.color_green to 0xFF46A758.toInt(),
+            R.string.color_yellow to 0xFFF5B700.toInt(),
+            R.string.color_gray to 0xFF6B7280.toInt(),
         )
 
         fun from(prefs: Preferences) = WidgetTheme(

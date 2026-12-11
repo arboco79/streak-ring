@@ -17,6 +17,13 @@ android {
         versionName = "1.2.1"
     }
 
+    androidResources {
+        // Per-app language (Android 13+): generated from values/ (en-US, see resources.properties) and values-de/.
+        generateLocaleConfig = true
+        // Ship only the languages the app is translated into (drops library translations).
+        localeFilters += listOf("en", "de")
+    }
+
     signingConfigs {
         // Echte Release-Signatur kommt aus Umgebungsvariablen (lokal oder GitHub Secrets).
         // Fehlen sie, wird – wie bisher – mit dem Debug-Schlüssel signiert (nur für privaten Gebrauch).

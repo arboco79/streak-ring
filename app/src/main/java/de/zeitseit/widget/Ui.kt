@@ -12,6 +12,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -79,6 +80,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -96,6 +98,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFFB4570F),
@@ -162,11 +165,9 @@ private fun MainScreen() {
             modifier = Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Time since...", style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Lege das Widget auf den Startbildschirm und wähle Datum und Uhrzeit. " +
-                    "Antippen des Widgets wechselt zwischen Tag und Meilenstein. " +
-                    "Du kannst mehrere Widgets mit eigenem Startzeitpunkt anlegen.",
+                stringResource(R.string.main_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Button(onClick = {
@@ -179,13 +180,13 @@ private fun MainScreen() {
                         ConfigActivity.pinCallback(context),
                     )
                 } else {
-                    Toast.makeText(context, "Bitte über das Widget-Menü des Startbildschirms hinzufügen.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, R.string.add_widget_unsupported, Toast.LENGTH_LONG).show()
                 }
-            }) { Text("Widget zum Startbildschirm hinzufügen") }
+            }) { Text(stringResource(R.string.add_widget)) }
 
-            Text("Deine Widgets", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.your_widgets), style = MaterialTheme.typography.titleMedium)
             if (widgets.isEmpty()) {
-                Text("Noch kein Widget platziert.", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.no_widgets), style = MaterialTheme.typography.bodyMedium)
             }
             val now = System.currentTimeMillis()
             val words = ResTimeWords(context)
@@ -195,19 +196,19 @@ private fun MainScreen() {
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(w.title.ifBlank { "Ohne Bezeichnung" }, style = MaterialTheme.typography.titleMedium)
+                        Text(w.title.ifBlank { stringResource(R.string.untitled) }, style = MaterialTheme.typography.titleMedium)
                         if (w.start != null) {
                             Text(words.text(W.SINCE, TimeFormat.formatDateTime(w.start, words)), style = MaterialTheme.typography.bodySmall)
                             Text(TimeFormat.human(w.start, now, words), style = MaterialTheme.typography.headlineSmall)
                         } else {
-                            Text("noch nicht eingerichtet", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.not_set_up), style = MaterialTheme.typography.bodySmall)
                         }
                         TextButton(onClick = {
                             context.startActivity(
                                 Intent(context, ConfigActivity::class.java)
                                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, w.appWidgetId),
                             )
-                        }) { Text("Bearbeiten") }
+                        }) { Text(stringResource(R.string.edit)) }
                     }
                 }
             }
@@ -354,20 +355,20 @@ private fun GoalSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Meilenstein", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.milestone), style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FilterChip(selected = !customGoal, onClick = { onCustomGoalChange(false) }, label = { Text("Automatisch") })
-            FilterChip(selected = customGoal, onClick = { onCustomGoalChange(true) }, label = { Text("Eigenes Ziel") })
+            FilterChip(selected = !customGoal, onClick = { onCustomGoalChange(false) }, label = { Text(stringResource(R.string.goal_auto)) })
+            FilterChip(selected = customGoal, onClick = { onCustomGoalChange(true) }, label = { Text(stringResource(R.string.goal_custom)) })
         }
         if (customGoal) {
             OutlinedTextField(
                 value = amount,
                 onValueChange = onAmountChange,
-                label = { Text("Anzahl") },
+                label = { Text(stringResource(R.string.goal_amount)) },
                 singleLine = true,
                 isError = !valid,
                 supportingText = if (!valid) {
-                    { Text("Bitte eine Zahl von 1 bis ${Goal.MAX_AMOUNT} eingeben") }
+                    { Text(stringResource(R.string.goal_amount_error, Goal.MAX_AMOUNT)) }
                 } else {
                     null
                 },
@@ -385,9 +386,9 @@ private fun GoalSection(
         }
         Text(
             if (customGoal) {
-                "Ist das Ziel erreicht, zeigt das Widget einen Tag lang „Ziel erreicht“ und wählt danach automatisch das nächste Ziel."
+                stringResource(R.string.goal_hint_custom)
             } else {
-                "1 Woche → 2 Wochen → 30 Tage → 50 → 100 → 200 Tage → 1 Jahr → … – das Widget wählt immer das nächste Ziel."
+                stringResource(R.string.goal_hint_auto)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -441,7 +442,7 @@ private fun ConfigScreen(
             modifier = Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Widget einrichten", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.config_title), style = MaterialTheme.typography.headlineSmall)
 
             WidgetPreview(
                 theme,
@@ -454,21 +455,22 @@ private fun ConfigScreen(
                 ),
             )
 
-            Text("Startzeitpunkt", style = MaterialTheme.typography.titleMedium)
+            val locale = LocalConfiguration.current.locales[0]
+            Text(stringResource(R.string.start_time), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it.take(40) },
-                label = { Text("Bezeichnung (optional)") },
+                label = { Text(stringResource(R.string.label_optional)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Row {
                 OutlinedButton(onClick = { showDate = true }) {
-                    Text(date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")))
+                    Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)))
                 }
                 Spacer(Modifier.width(12.dp))
                 OutlinedButton(onClick = { showTime = true }) {
-                    Text(time.format(DateTimeFormatter.ofPattern("HH:mm")) + " Uhr")
+                    Text(stringResource(R.string.time_suffix, time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))))
                 }
             }
 
@@ -482,14 +484,15 @@ private fun ConfigScreen(
                 valid = goalValid,
             )
 
-            Text("Ringfarbe", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ring_color), style = MaterialTheme.typography.titleMedium)
             // Umbrechend statt seitlich scrollbar: Auf schmalen Displays lagen sonst
             // einige Farben unsichtbar außerhalb des Bildschirms.
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                WidgetTheme.PRESETS.forEach { (name, color) ->
+                WidgetTheme.PRESETS.forEach { (nameRes, color) ->
+                    val name = stringResource(nameRes)
                     val selected = color == accent
                     Box(
                         modifier = Modifier
@@ -515,19 +518,19 @@ private fun ConfigScreen(
                     hex = it.take(7)
                     parseHex(hex)?.let { c -> accent = c }
                 },
-                label = { Text("Eigene Farbe (HEX, z. B. #F28C38)") },
+                label = { Text(stringResource(R.string.custom_color)) },
                 singleLine = true,
                 isError = parseHex(hex) == null,
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Text("Hintergrund", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.background), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FilterChip(selected = !dark, onClick = { dark = false }, label = { Text("Hell") })
-                FilterChip(selected = dark, onClick = { dark = true }, label = { Text("Dunkel") })
+                FilterChip(selected = !dark, onClick = { dark = false }, label = { Text(stringResource(R.string.light)) })
+                FilterChip(selected = dark, onClick = { dark = true }, label = { Text(stringResource(R.string.dark)) })
             }
 
-            Text("Deckkraft: ${alpha.roundToInt()} %", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.opacity, alpha.roundToInt()), style = MaterialTheme.typography.titleMedium)
             Slider(
                 value = alpha,
                 onValueChange = { alpha = it },
@@ -535,14 +538,14 @@ private fun ConfigScreen(
                 steps = 19,
             )
             Text(
-                "0 % = komplett durchsichtig, 100 % = deckend",
+                stringResource(R.string.opacity_hint),
                 style = MaterialTheme.typography.bodySmall,
             )
 
             Row {
-                TextButton(onClick = onCancel) { Text("Abbrechen") }
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
                 Spacer(Modifier.width(12.dp))
-                Button(onClick = { onSave(title, startMs, theme, goal) }, enabled = goalValid) { Text("Speichern") }
+                Button(onClick = { onSave(title, startMs, theme, goal) }, enabled = goalValid) { Text(stringResource(R.string.save)) }
             }
         }
     }
@@ -559,9 +562,9 @@ private fun ConfigScreen(
                         date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                     }
                     showDate = false
-                }) { Text("OK") }
+                }) { Text(stringResource(android.R.string.ok)) }
             },
-            dismissButton = { TextButton(onClick = { showDate = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { showDate = false }) { Text(stringResource(R.string.cancel)) } },
         ) {
             DatePicker(state = dateState)
         }
@@ -571,7 +574,7 @@ private fun ConfigScreen(
         val timeState = rememberTimePickerState(
             initialHour = time.hour,
             initialMinute = time.minute,
-            is24Hour = true,
+            is24Hour = DateFormat.is24HourFormat(LocalContext.current),
         )
         AlertDialog(
             onDismissRequest = { showTime = false },
@@ -579,9 +582,9 @@ private fun ConfigScreen(
                 TextButton(onClick = {
                     time = LocalTime.of(timeState.hour, timeState.minute)
                     showTime = false
-                }) { Text("OK") }
+                }) { Text(stringResource(android.R.string.ok)) }
             },
-            dismissButton = { TextButton(onClick = { showTime = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { showTime = false }) { Text(stringResource(R.string.cancel)) } },
             text = { TimePicker(state = timeState) },
         )
     }
