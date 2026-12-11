@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Time since…</string>
-    <string name="widget_name">Time since… – Ring</string>
+    <string name="app_name">Streak Ring</string>
+    <string name="widget_name">Streak Ring</string>
     <string name="widget_description">Shows how long it has been. Tap to switch between day and milestone.</string>
 
     <!-- Time display (TimeFormat) -->

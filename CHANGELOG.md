@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 – 2026-12-11
+
+### Changed
+- **New name: Streak Ring** (formerly “Time since…”). The app ID stays the same, so this installs over 1.2.1 and keeps your widgets.
+- The time display drops zero units: “1 y” instead of “1 y 0 mo 0 d”, “1 mo 14 d” instead of “1 mo 14 d 0 h”.
+- Dates and times use the format of your language.
+
+### New
+- **English** user interface. The app follows the system language (German or English; other languages get English). On Android 13+ you can pick the app language under Settings → Apps → Streak Ring → Language.
+
 ## 1.2.1 – 2026-12-11
 
 ### Changed
