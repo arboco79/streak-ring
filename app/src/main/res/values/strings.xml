@@ -2,5 +2,64 @@
 <resources>
     <string name="app_name">Time since…</string>
     <string name="widget_name">Time since… – Ring</string>
-    <string name="widget_description">Zeigt, wie lange etwas her ist. Antippen wechselt zwischen Tag und Meilenstein.</string>
+    <string name="widget_description">Shows how long it has been. Tap to switch between day and milestone.</string>
+
+    <!-- Time display (TimeFormat) -->
+    <string name="years_short">%d y</string>
+    <string name="months_short">%d mo</string>
+    <string name="days_short">%d d</string>
+    <string name="hours_short">%d h</string>
+    <string name="minutes_short">%d min</string>
+    <string name="of_goal">of %s</string>
+    <string name="goal_sub">Goal %1$s · %2$s left</string>
+    <string name="goal_reached">Goal reached</string>
+    <string name="goal_done">%s done</string>
+    <string name="until_next_day">%1$s left until day %2$d</string>
+    <string name="starts">starts</string>
+    <string name="start_at">Start %s</string>
+    <string name="start_in">in %s</string>
+    <string name="since">since %s</string>
+
+    <string name="unit_days">Days</string>
+    <string name="unit_weeks">Weeks</string>
+    <string name="unit_months">Months</string>
+    <string name="unit_years">Years</string>
+
+    <plurals name="day_label">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="goal_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="goal_weeks">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
+    <plurals name="goal_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="goal_years">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+    <!-- German needs the dative after "von"; English uses the same words. -->
+    <plurals name="goal_days_dative">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="goal_weeks_dative">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
+    <plurals name="goal_months_dative">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="goal_years_dative">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
 </resources>

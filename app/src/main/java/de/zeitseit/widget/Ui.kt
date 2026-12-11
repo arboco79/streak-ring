@@ -80,6 +80,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
@@ -187,6 +188,7 @@ private fun MainScreen() {
                 Text("Noch kein Widget platziert.", style = MaterialTheme.typography.bodyMedium)
             }
             val now = System.currentTimeMillis()
+            val words = ResTimeWords(context)
             widgets.forEach { w ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -195,8 +197,8 @@ private fun MainScreen() {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(w.title.ifBlank { "Ohne Bezeichnung" }, style = MaterialTheme.typography.titleMedium)
                         if (w.start != null) {
-                            Text("seit " + TimeFormat.formatDateTime(w.start), style = MaterialTheme.typography.bodySmall)
-                            Text(TimeFormat.human(w.start, now), style = MaterialTheme.typography.headlineSmall)
+                            Text(words.text(W.SINCE, TimeFormat.formatDateTime(w.start, words)), style = MaterialTheme.typography.bodySmall)
+                            Text(TimeFormat.human(w.start, now, words), style = MaterialTheme.typography.headlineSmall)
                         } else {
                             Text("noch nicht eingerichtet", style = MaterialTheme.typography.bodySmall)
                         }
@@ -377,7 +379,7 @@ private fun GoalSection(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 GoalUnit.entries.forEach { u ->
-                    FilterChip(selected = unit == u, onClick = { onUnitChange(u) }, label = { Text(u.many) })
+                    FilterChip(selected = unit == u, onClick = { onUnitChange(u) }, label = { Text(stringResource(u.nameRes)) })
                 }
             }
         }
@@ -447,6 +449,7 @@ private fun ConfigScreen(
                     startMs,
                     System.currentTimeMillis(),
                     if (goal != null) MODE_ZIEL else MODE_TAG,
+                    ResTimeWords(LocalContext.current),
                     goal = goal,
                 ),
             )

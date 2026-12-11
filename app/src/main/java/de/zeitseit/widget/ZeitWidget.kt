@@ -194,9 +194,10 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
             }
         } else {
             val mode = prefs[Keys.MODE] ?: MODE_TAG
-            val st = TimeFormat.state(start, nowMs, mode, goal = Keys.goal(prefs))
+            val words = ResTimeWords(context)
+            val st = TimeFormat.state(start, nowMs, mode, words, goal = Keys.goal(prefs))
             val title = prefs[Keys.TITLE].orEmpty()
-            val since = "seit " + TimeFormat.formatDateTime(start)
+            val since = words.text(W.SINCE, TimeFormat.formatDateTime(start, words))
             val modeName = if (mode == MODE_ZIEL) "Meilenstein" else "Tag"
             val description = listOf(title, st.main, st.sub, "Ansicht $modeName, antippen zum Wechseln")
                 .filter { it.isNotBlank() }.joinToString(", ")
