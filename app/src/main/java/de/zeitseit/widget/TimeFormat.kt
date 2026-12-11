@@ -9,6 +9,40 @@ import java.time.temporal.ChronoUnit
 const val MODE_TAG = "tag"
 const val MODE_ZIEL = "ziel"
 
+/** Einheit eines selbst gewählten Ziels. Monate und Jahre zählen nach dem Kalender. */
+enum class GoalUnit(val one: String, val many: String, val manyDative: String) {
+    DAYS("Tag", "Tage", "Tagen"),
+    WEEKS("Woche", "Wochen", "Wochen"),
+    MONTHS("Monat", "Monate", "Monaten"),
+    YEARS("Jahr", "Jahre", "Jahren"),
+}
+
+/** Selbst gewähltes Ziel eines Widgets, z. B. 90 Tage oder 6 Monate. */
+data class Goal(val amount: Int, val unit: GoalUnit) {
+    /** "90 Tage", "1 Woche" */
+    val label: String get() = "$amount ${if (amount == 1) unit.one else unit.many}"
+
+    /** "90 Tagen", "1 Woche" – für "von …" */
+    val labelDative: String get() = "$amount ${if (amount == 1) unit.one else unit.manyDative}"
+
+    /** Zeitpunkt, an dem das Ziel erreicht ist. */
+    fun endMs(start: Long, zone: ZoneId): Long {
+        // Tage und Wochen als feste 24 Stunden – wie der Tageszähler des Widgets, sonst
+        // verschiebt die Zeitumstellung das Ziel um eine Stunde. Monate und Jahre nach Kalender.
+        val s = Instant.ofEpochMilli(start).atZone(zone)
+        return when (unit) {
+            GoalUnit.DAYS -> start + amount * TimeFormat.D
+            GoalUnit.WEEKS -> start + amount * 7 * TimeFormat.D
+            GoalUnit.MONTHS -> s.plusMonths(amount.toLong()).toInstant().toEpochMilli()
+            GoalUnit.YEARS -> s.plusYears(amount.toLong()).toInstant().toEpochMilli()
+        }
+    }
+
+    companion object {
+        const val MAX_AMOUNT = 9999
+    }
+}
+
 /** Alles, was ein Widget zum Zeichnen braucht. */
 data class RingState(
     val frac: Float,   // Füllgrad des Rings 0..1
@@ -26,14 +60,36 @@ object TimeFormat {
 
     val DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm")
 
+    /** Automatische Ziele in Tagen, mit Anzeige ("Ziel 1 Woche") und Dativ ("von 1 Woche"). */
+    private data class AutoGoal(val days: Int, val label: String, val dative: String)
+
     private val GOALS = listOf(
-        7 to "1 Woche", 14 to "2 Wochen", 30 to "30 Tage", 50 to "50 Tage",
-        100 to "100 Tage", 200 to "200 Tage", 365 to "1 Jahr", 500 to "500 Tage",
-        730 to "2 Jahre", 1000 to "1000 Tage",
+        AutoGoal(7, "1 Woche", "1 Woche"), AutoGoal(14, "2 Wochen", "2 Wochen"),
+        AutoGoal(30, "30 Tage", "30 Tagen"), AutoGoal(50, "50 Tage", "50 Tagen"),
+        AutoGoal(100, "100 Tage", "100 Tagen"), AutoGoal(200, "200 Tage", "200 Tagen"),
+        AutoGoal(365, "1 Jahr", "1 Jahr"), AutoGoal(500, "500 Tage", "500 Tagen"),
+        AutoGoal(730, "2 Jahre", "2 Jahren"), AutoGoal(1000, "1000 Tage", "1000 Tagen"),
     )
 
     fun formatDateTime(ms: Long, zone: ZoneId = ZoneId.systemDefault()): String =
         Instant.ofEpochMilli(ms).atZone(zone).format(DATE_TIME)
+
+    private fun autoGoal(diff: Long, main: String, hm: String): RingState {
+        val goal = GOALS.firstOrNull { diff < it.days * D } ?: run {
+            val years = diff / (365 * D) + 1
+            AutoGoal((years * 365).toInt(), "$years Jahre", "$years Jahren")
+        }
+        val goalMs = goal.days * D
+        val frac = diff.toFloat() / goalMs
+        return RingState(
+            frac = frac,
+            big = "${(frac * 100).toInt()}%",
+            label = "von ${goal.dative}",
+            main = main,
+            sub = "Ziel ${goal.label} · noch ${span(goalMs - diff)}",
+            hm = hm,
+        )
+    }
 
     /** Kurze Dauer: "3 T 5 Std" oder "5 Std 12 Min". */
     fun span(ms: Long): String {
@@ -58,7 +114,13 @@ object TimeFormat {
         }
     }
 
-    fun state(start: Long, now: Long, mode: String, zone: ZoneId = ZoneId.systemDefault()): RingState {
+    fun state(
+        start: Long,
+        now: Long,
+        mode: String,
+        zone: ZoneId = ZoneId.systemDefault(),
+        goal: Goal? = null,
+    ): RingState {
         if (now < start) {
             return RingState(
                 frac = 0f, big = "–", label = "startet",
@@ -72,20 +134,32 @@ object TimeFormat {
         val main = human(start, now, zone)
 
         return if (mode == MODE_ZIEL) {
-            val goal = GOALS.firstOrNull { diff < it.first * D } ?: run {
-                val years = diff / (365 * D) + 1
-                (years * 365).toInt() to "$years Jahre"
+            val goalEnd = goal?.endMs(start, zone)
+            when {
+                // Eigenes Ziel noch nicht erreicht
+                goal != null && goalEnd != null && now < goalEnd -> {
+                    val goalMs = goalEnd - start
+                    val frac = diff.toFloat() / goalMs
+                    RingState(
+                        frac = frac,
+                        big = "${(frac * 100).toInt()}%",
+                        label = "von ${goal.labelDative}",
+                        main = main,
+                        sub = "Ziel ${goal.label} · noch ${span(goalEnd - now)}",
+                        hm = hm,
+                    )
+                }
+                // Eigenes Ziel erreicht: einen Tag lang feiern, danach automatisch weiter
+                goal != null && goalEnd != null && now < goalEnd + D -> RingState(
+                    frac = 1f,
+                    big = "✓",
+                    label = "Ziel erreicht",
+                    main = main,
+                    sub = "${goal.label} geschafft",
+                    hm = hm,
+                )
+                else -> autoGoal(diff, main, hm)
             }
-            val goalMs = goal.first * D
-            val frac = diff.toFloat() / goalMs
-            RingState(
-                frac = frac,
-                big = "${(frac * 100).toInt()}%",
-                label = "von ${goal.second}",
-                main = main,
-                sub = "Ziel ${goal.second} · noch ${span(goalMs - diff)}",
-                hm = hm,
-            )
         } else {
             RingState(
                 frac = (diff % D).toFloat() / D,

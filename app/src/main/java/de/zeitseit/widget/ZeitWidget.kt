@@ -67,6 +67,16 @@ object Keys {
     val ACCENT = intPreferencesKey("accent")
     val DARK = booleanPreferencesKey("dark")
     val ALPHA = intPreferencesKey("alpha")
+
+    /** Eigenes Ziel; fehlt einer der beiden Werte, gelten die automatischen Ziele. */
+    val GOAL_AMOUNT = intPreferencesKey("goal_amount")
+    val GOAL_UNIT = stringPreferencesKey("goal_unit")
+
+    fun goal(prefs: Preferences): Goal? {
+        val amount = prefs[GOAL_AMOUNT] ?: return null
+        val unit = prefs[GOAL_UNIT]?.let { name -> GoalUnit.entries.firstOrNull { it.name == name } } ?: return null
+        return Goal(amount, unit)
+    }
 }
 
 class ZeitWidget : GlanceAppWidget() {
@@ -184,7 +194,7 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
             }
         } else {
             val mode = prefs[Keys.MODE] ?: MODE_TAG
-            val st = TimeFormat.state(start, nowMs, mode)
+            val st = TimeFormat.state(start, nowMs, mode, goal = Keys.goal(prefs))
             val title = prefs[Keys.TITLE].orEmpty()
             val since = "seit " + TimeFormat.formatDateTime(start)
             val modeName = if (mode == MODE_ZIEL) "Meilenstein" else "Tag"
