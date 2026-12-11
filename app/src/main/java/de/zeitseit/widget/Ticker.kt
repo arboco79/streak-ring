@@ -78,8 +78,7 @@ object Ticker {
     suspend fun refreshAll(context: Context) {
         val ids = GlanceAppWidgetManager(context).getGlanceIds(ZeitWidget::class.java)
         TickClock.tick()
-        val widget = ZeitWidget()
-        ids.forEach { id -> widget.update(context, id) }
+        ids.forEach { id -> WidgetRenderer.render(context, id) }
         if (ids.isEmpty()) cancel(context) else schedule(context)
     }
 }
@@ -119,9 +118,20 @@ class BootReceiver : BroadcastReceiver() {
 class ZeitWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = ZeitWidget()
 
+    // Bewusst ohne super: Glance würde dafür seine Session per WorkManager starten,
+    // die Samsung im Hintergrund abbricht. Stattdessen direkt zeichnen.
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        runAsync(context) { ctx -> appWidgetIds.forEach { WidgetRenderer.render(ctx, it) } }
         Ticker.schedule(context)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle,
+    ) {
+        runAsync(context) { WidgetRenderer.render(it, appWidgetId) }
     }
 
     override fun onEnabled(context: Context) {

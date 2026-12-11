@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3 – 2026-12-11
+
+### Fixed
+- **Samsung (One UI):** colour changes and taps sometimes never reached the widget. Glance draws widgets in a WorkManager job, which One UI stops a few seconds after the app leaves the foreground. The widget is now drawn directly, without that job.
+- Not all ring colours could be picked: on narrower screens Yellow and Grey were hidden off-screen. The colour swatches now wrap onto a second line.
+- The inactive view dot could keep a tint of the previous ring colour.
+
 ## 1.1.2 – 2026-12-10
 
 ### Fixed
