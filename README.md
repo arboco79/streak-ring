@@ -14,7 +14,7 @@ Quit smoking, sober days, a relationship, a new habit: see it at a glance, live,
 ![No tracking](https://img.shields.io/badge/tracking-none-46A758)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-<img src="docs/screenshots/en/hero.png" width="760" alt="Streak Ring widgets on an Android home screen in three styles, next to the configuration screen" />
+<img src="docs/screenshots/en/hero.png" width="760" alt="Streak Ring widgets with icons on an Android home screen in three styles, next to the setup screen" />
 
 <img src="docs/flag-de.svg" height="14" alt="" /> [Deutsche Version](#deutsch) · [⬇ Download APK](https://github.com/arboco79/streak-ring/releases/latest/download/StreakRing.apk)
 
@@ -42,7 +42,7 @@ Quit smoking, sober days, a relationship, a new habit: see it at a glance, live,
 <p align="center">
   <img src="docs/screenshots/en/sizes.png" width="31%" alt="Widgets in different sizes on the home screen" />
   &nbsp;
-  <img src="docs/screenshots/en/config.png" width="31%" alt="Configuration screen with live preview, colours and opacity" />
+  <img src="docs/screenshots/en/config.png" width="31%" alt="Setup screen with pinned live preview, label, icon choice and start time" />
   &nbsp;
   <img src="docs/screenshots/en/app.png" width="31%" alt="App overview listing all widgets" />
 </p>
@@ -118,7 +118,7 @@ The widget icons are [Material Symbols](https://github.com/google/material-desig
 
 **Ein ruhiges Startbildschirm-Widget, das zeigt, wie lange etwas her ist.**
 
-<img src="docs/screenshots/de/hero.png" width="760" alt="Streak-Ring-Widgets auf einem Android-Startbildschirm in drei Stilen, daneben die Einrichtung" />
+<img src="docs/screenshots/de/hero.png" width="760" alt="Streak-Ring-Widgets mit Icons auf einem Android-Startbildschirm in drei Stilen, daneben die Einrichtung" />
 
 </div>
 
@@ -148,7 +148,7 @@ Antippen des Widgets wechselt zwischen Tag und Meilenstein. Ändern: Widget lang
 <p align="center">
   <img src="docs/screenshots/de/sizes.png" width="31%" alt="Widgets in verschiedenen Größen auf dem Startbildschirm" />
   &nbsp;
-  <img src="docs/screenshots/de/config.png" width="31%" alt="Einrichtung mit Live-Vorschau, Meilenstein und Farben" />
+  <img src="docs/screenshots/de/config.png" width="31%" alt="Einrichtung mit fester Live-Vorschau, Bezeichnung, Icon-Auswahl und Startzeitpunkt" />
   &nbsp;
   <img src="docs/screenshots/de/app.png" width="31%" alt="App-Übersicht mit allen Widgets" />
 </p>
