@@ -136,4 +136,9 @@
     <string name="apply">Übernehmen</string>
     <string name="saturation_brightness">Sättigung und Helligkeit</string>
     <string name="hue">Farbton</string>
+
+    <!-- Setup sections -->
+    <string name="section_what">Was?</string>
+    <string name="section_goal">Ziel</string>
+    <string name="section_look">Aussehen</string>
 </resources>

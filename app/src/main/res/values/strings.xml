@@ -136,4 +136,9 @@
     <string name="apply">Apply</string>
     <string name="saturation_brightness">Saturation and brightness</string>
     <string name="hue">Hue</string>
+
+    <!-- Setup sections -->
+    <string name="section_what">What?</string>
+    <string name="section_goal">Goal</string>
+    <string name="section_look">Look</string>
 </resources>

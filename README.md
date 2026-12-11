@@ -29,7 +29,8 @@ Quit smoking, sober days, a relationship, a new habit: see it at a glance, live,
 | ⭕ **Two views, one tap** | **Day** fills the ring once every 24 h. **Milestone** fills it toward the next goal: 1 week → 2 weeks → 30 → 50 → 100 → 200 days → 1 year → 500 days → 2 years → 1000 days → every year after that. |
 | 🎯 **Your own goal** | Or set a goal per widget, e.g. 90 days, 6 weeks, 6 months or 1 year. When it is reached the ring shows “Goal reached” for a day, then the automatic goals take over. |
 | 📅 **Real calendar maths** | The readout grows with the time: `4 d 2 h 25 min` → `1 mo 15 d 5 h` → `1 y 2 mo 3 d`, and drops zeros (`1 y`). Months and years follow the calendar, not a 30-day guess. |
-| 🎨 **Your look per widget** | Ring colour (presets or any hex colour), light or dark glass and opacity, set separately for every widget. |
+| 🏷️ **An icon per widget** | Optional: smoke-free, no alcohol, medication, gambling, phone, sugar, sport and more, shown in the ring colour before the label. |
+| 🎨 **Your look per widget** | Ring colour (presets or any colour from the colour picker), light or dark glass and opacity, set separately for every widget. |
 | 📐 **Four sizes** | 4×1 is the default; the layout adapts to 2×1, 2×2 and 4×2. |
 | 🔢 **As many counters as you like** | Every widget has its own start date, title and style. |
 | 🔋 **Easy on the battery** | Minute updates without waking the device. No full-size images are redrawn per minute on Android 12+, and nothing is written to storage each minute. |
@@ -105,6 +106,8 @@ See the [changelog](CHANGELOG.md) for what changed in each version.
 
 Streak Ring is free software under the [GNU General Public License v3.0](LICENSE). You may use, study, share and modify it; modified versions you distribute must stay under the GPL-3.0 and keep their source open.
 
+The widget icons are [Material Symbols](https://github.com/google/material-design-icons) (Rounded) by Google, used under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
 ---
 
 <a id="deutsch"></a>
@@ -125,7 +128,8 @@ Streak Ring is free software under the [GNU General Public License v3.0](LICENSE
 - **Eigenes Ziel:** pro Widget z. B. 90 Tage, 6 Wochen, 6 Monate oder 1 Jahr. Ist es erreicht, zeigt der Ring einen Tag lang „Ziel erreicht“, danach geht es automatisch weiter.
 - **Echte Kalenderrechnung:** `4 T 2 Std 25 Min` → `1 Mon 15 T 5 Std` → `1 J 2 Mon 3 T`, Nullen fallen weg (`1 J`).
 - **Deutsch und Englisch:** folgt der Sprache des Handys; ab Android 13 lässt sich die App-Sprache auch einzeln wählen.
-- **Eigener Look pro Widget:** Ringfarbe, helles oder dunkles Glas, Deckkraft.
+- **Icon pro Widget (optional):** Rauchfrei, kein Alkohol, Medikament, Glücksspiel, Handy, Zucker, Sport und mehr, in der Ringfarbe vor der Bezeichnung.
+- **Eigener Look pro Widget:** Ringfarbe (Vorlagen oder beliebige Farbe per Farbwähler), helles oder dunkles Glas, Deckkraft.
 - **Vier Größen:** 4×1, 2×1, 2×2 und 4×2.
 - **Beliebig viele Zähler**, jeder mit eigenem Startzeitpunkt.
 - **Akkuschonend und privat:** keine Internet-Berechtigung, keine Werbung, kein Tracking.
@@ -152,3 +156,5 @@ Antippen des Widgets wechselt zwischen Tag und Meilenstein. Ändern: Widget lang
 ## Lizenz
 
 Freie Software unter der [GNU General Public License v3.0](LICENSE): nutzen, untersuchen, teilen und verändern ist erlaubt. Veränderte Versionen, die du weitergibst, müssen ebenfalls unter der GPL-3.0 stehen und ihren Quellcode offenlegen.
+
+Die Widget-Icons sind [Material Symbols](https://github.com/google/material-design-icons) (Rounded) von Google unter der [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
