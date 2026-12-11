@@ -137,10 +137,14 @@ fun AppTheme(content: @Composable () -> Unit) {
 data class WidgetInfo(val appWidgetId: Int, val title: String, val start: Long?)
 
 suspend fun loadWidgets(context: Context): List<WidgetInfo> {
+    // Ids from the system, not from Glance: since widgets are drawn without a Glance session
+    // (see WidgetRenderer), Glance's own list of widgets stays empty.
     val manager = GlanceAppWidgetManager(context)
-    return manager.getGlanceIds(ZeitWidget::class.java).map { id ->
-        val prefs = getAppWidgetState(context, PreferencesGlanceStateDefinition, id)
-        WidgetInfo(manager.getAppWidgetId(id), prefs[Keys.TITLE].orEmpty(), prefs[Keys.START])
+    val ids = AppWidgetManager.getInstance(context)
+        .getAppWidgetIds(ComponentName(context, ZeitWidgetReceiver::class.java))
+    return ids.map { appWidgetId ->
+        val prefs = getAppWidgetState(context, PreferencesGlanceStateDefinition, manager.getGlanceIdBy(appWidgetId))
+        WidgetInfo(appWidgetId, prefs[Keys.TITLE].orEmpty(), prefs[Keys.START])
     }
 }
 
