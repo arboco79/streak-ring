@@ -73,6 +73,11 @@ object Keys {
     val GOAL_AMOUNT = intPreferencesKey("goal_amount")
     val GOAL_UNIT = stringPreferencesKey("goal_unit")
 
+    /** Optional icon before the label ([WidgetIcon.id]); missing or unknown = no icon. */
+    val ICON = stringPreferencesKey("icon")
+
+    fun icon(prefs: Preferences): WidgetIcon? = WidgetIcon.fromId(prefs[ICON])
+
     fun goal(prefs: Preferences): Goal? {
         val amount = prefs[GOAL_AMOUNT] ?: return null
         val unit = prefs[GOAL_UNIT]?.let { name -> GoalUnit.entries.firstOrNull { it.name == name } } ?: return null
@@ -198,6 +203,7 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
             val words = ResTimeWords(context)
             val st = TimeFormat.state(start, nowMs, mode, words, goal = Keys.goal(prefs))
             val title = prefs[Keys.TITLE].orEmpty()
+            val icon = Keys.icon(prefs)
             val since = words.text(W.SINCE, TimeFormat.formatDateTime(start, words))
             val modeName = context.getString(if (mode == MODE_ZIEL) R.string.milestone else R.string.mode_day)
             val description = listOf(title, st.main, st.sub, context.getString(R.string.widget_a11y_mode, modeName))
@@ -213,9 +219,9 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
                 val tall = h >= 120.dp
                 val wide = w >= 220.dp
                 when {
-                    tall && wide -> Large(t, st, mode, title, since, density, h, w)
-                    tall -> Square(t, st, mode, title, density, h, w)
-                    wide -> Wide(t, st, mode, title, density, h)
+                    tall && wide -> Large(t, st, mode, icon, title, since, density, h, w)
+                    tall -> Square(t, st, mode, icon, title, density, h, w)
+                    wide -> Wide(t, st, mode, icon, title, density, h)
                     else -> Small(t, st, density, h)
                 }
             }
@@ -292,9 +298,38 @@ private fun DotsRow(t: WidgetTheme, mode: String) {
     }
 }
 
+/**
+ * Label line: the optional icon, tinted in the ring colour, then the text. The icon is decorative;
+ * the widget's content description already names the label.
+ */
+@Composable
+private fun TitleRow(
+    t: WidgetTheme,
+    icon: WidgetIcon?,
+    text: String,
+    size: TextUnit,
+    center: Boolean = false,
+    maxLines: Int = 1,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) {
+            Image(
+                provider = ImageProvider(icon.drawable),
+                contentDescription = null,
+                modifier = GlanceModifier.size((size.value * 1.3f).dp),
+                colorFilter = ColorFilter.tint(color(t.accent)),
+            )
+            if (text.isNotBlank()) Spacer(GlanceModifier.width(4.dp))
+        }
+        if (text.isNotBlank()) {
+            Text(text, style = style(size, t.sub, center = center), maxLines = maxLines)
+        }
+    }
+}
+
 /** 4×1 – Ring links, Text daneben, Ansichtspunkte rechts. */
 @Composable
-private fun Wide(t: WidgetTheme, st: RingState, mode: String, title: String, density: Float, h: Dp) {
+private fun Wide(t: WidgetTheme, st: RingState, mode: String, icon: WidgetIcon?, title: String, density: Float, h: Dp) {
     val ring = (h.value - 16f).coerceIn(40f, 72f).dp
     Row(
         modifier = GlanceModifier.fillMaxSize().padding(horizontal = 14.dp),
@@ -303,8 +338,8 @@ private fun Wide(t: WidgetTheme, st: RingState, mode: String, title: String, den
         Ring(t, st, ring, density, withLabel = false)
         Spacer(GlanceModifier.width(14.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
-            if (title.isNotBlank() && h >= 64.dp) {
-                Text(title, style = style(11.sp, t.sub), maxLines = 1)
+            if ((title.isNotBlank() || icon != null) && h >= 64.dp) {
+                TitleRow(t, icon, title, 11.sp)
             }
             Text(st.main, style = style(19.sp, t.fg, bold = true), maxLines = 1)
             Text(st.sub, style = style(11.sp, t.sub), maxLines = 1)
@@ -333,15 +368,15 @@ private fun Small(t: WidgetTheme, st: RingState, density: Float, h: Dp) {
 
 /** 2×2 – großer Ring, darunter die Hauptzeile. */
 @Composable
-private fun Square(t: WidgetTheme, st: RingState, mode: String, title: String, density: Float, h: Dp, w: Dp) {
+private fun Square(t: WidgetTheme, st: RingState, mode: String, icon: WidgetIcon?, title: String, density: Float, h: Dp, w: Dp) {
     val ring = minOf(w.value - 32f, h.value - 74f).coerceIn(56f, 150f).dp
     Column(
         modifier = GlanceModifier.fillMaxSize().padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (title.isNotBlank()) {
-            Text(title, style = style(11.sp, t.sub, center = true), maxLines = 1)
+        if (title.isNotBlank() || icon != null) {
+            TitleRow(t, icon, title, 11.sp, center = true)
             Spacer(GlanceModifier.height(4.dp))
         }
         Ring(t, st, ring, density, withLabel = true)
@@ -354,7 +389,7 @@ private fun Square(t: WidgetTheme, st: RingState, mode: String, title: String, d
 
 /** 4×2 – großer Ring links, rechts Titel, Startzeit, Hauptzeile, Zusatzzeile. */
 @Composable
-private fun Large(t: WidgetTheme, st: RingState, mode: String, title: String, since: String, density: Float, h: Dp, w: Dp) {
+private fun Large(t: WidgetTheme, st: RingState, mode: String, icon: WidgetIcon?, title: String, since: String, density: Float, h: Dp, w: Dp) {
     val ring = minOf(h.value - 32f, w.value * 0.42f).coerceIn(70f, 160f).dp
     Row(
         modifier = GlanceModifier.fillMaxSize().padding(16.dp),
@@ -364,7 +399,7 @@ private fun Large(t: WidgetTheme, st: RingState, mode: String, title: String, si
         Spacer(GlanceModifier.width(16.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
             val head = if (title.isNotBlank()) "$title · $since" else since
-            Text(head, style = style(11.sp, t.sub), maxLines = 2)
+            TitleRow(t, icon, head, 11.sp, maxLines = 2)
             Spacer(GlanceModifier.height(6.dp))
             Text(st.main, style = style(20.sp, t.fg, bold = true), maxLines = 1)
             Spacer(GlanceModifier.height(4.dp))

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 – 2026-12-11
+
+### New
+- **Icon per widget:** pick one of 20 icons (smoke-free, no alcohol, medication, gambling, phone, sugar, sport, …) or none. It sits small, in the ring colour, before the label in the 4×1, 2×2 and 4×2 widgets. Existing widgets keep showing no icon.
+- **Any ring colour:** the “+” next to the colour presets opens a colour picker with hue bar, brightness/saturation field and a HEX field for exact values.
+
+### Changed
+- Redesigned setup screen: the preview stays at the top while you scroll, and the settings are grouped into “What?”, “Goal” and “Look”. The opacity slider uses the ring colour.
+
 ## 1.3.0 – 2026-12-11
 
 ### Changed

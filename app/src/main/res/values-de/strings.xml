@@ -87,7 +87,7 @@
     <string name="label_optional">Bezeichnung (optional)</string>
     <string name="time_suffix">%s Uhr</string>
     <string name="ring_color">Ringfarbe</string>
-    <string name="custom_color">Eigene Farbe (HEX, z. B. #F28C38)</string>
+    <string name="custom_color">Eigene Farbe</string>
     <string name="background">Hintergrund</string>
     <string name="light">Hell</string>
     <string name="dark">Dunkel</string>
@@ -106,4 +106,39 @@
     <string name="color_green">Grün</string>
     <string name="color_yellow">Gelb</string>
     <string name="color_gray">Grau</string>
+
+    <!-- Widget icons -->
+    <string name="icon_section">Icon</string>
+    <string name="icon_none">Kein Icon</string>
+    <string name="icon_smoke_free">Rauchfrei</string>
+    <string name="icon_vaping_rooms">Vape</string>
+    <string name="icon_no_drinks">Kein Alkohol</string>
+    <string name="icon_medication">Medikament</string>
+    <string name="icon_pill">Tablette</string>
+    <string name="icon_syringe">Drogen</string>
+    <string name="icon_casino">Glücksspiel</string>
+    <string name="icon_sports_esports">Gaming</string>
+    <string name="icon_smartphone">Handy</string>
+    <string name="icon_cookie">Zucker</string>
+    <string name="icon_fastfood">Fastfood</string>
+    <string name="icon_coffee">Kaffee</string>
+    <string name="icon_fitness_center">Sport</string>
+    <string name="icon_healing">Heilung</string>
+    <string name="icon_favorite">Liebe</string>
+    <string name="icon_child_care">Baby</string>
+    <string name="icon_pets">Haustier</string>
+    <string name="icon_work">Arbeit</string>
+    <string name="icon_star">Stern</string>
+    <string name="icon_flag">Flagge</string>
+
+    <!-- Colour dialog -->
+    <string name="hex_label">HEX-Code</string>
+    <string name="apply">Übernehmen</string>
+    <string name="saturation_brightness">Sättigung und Helligkeit</string>
+    <string name="hue">Farbton</string>
+
+    <!-- Setup sections -->
+    <string name="section_what">Was?</string>
+    <string name="section_goal">Ziel</string>
+    <string name="section_look">Aussehen</string>
 </resources>

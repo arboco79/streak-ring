@@ -83,6 +83,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -222,7 +230,14 @@ private fun MainScreen() {
 // ───────────────────────── Einrichten ─────────────────────────
 
 /** Werte, mit denen die Einrichtung startet. */
-private data class ConfigInitial(val title: String, val start: Long, val theme: WidgetTheme, val goal: Goal?)
+/** Werte, mit denen die Einrichtung startet bzw. die gespeichert werden. */
+private data class ConfigInitial(
+    val title: String,
+    val start: Long,
+    val theme: WidgetTheme,
+    val goal: Goal?,
+    val icon: WidgetIcon?,
+)
 
 class ConfigActivity : ComponentActivity() {
 
@@ -279,6 +294,7 @@ class ConfigActivity : ComponentActivity() {
                         start = prefs[Keys.START] ?: (System.currentTimeMillis() / 60_000L * 60_000L),
                         theme = WidgetTheme.from(prefs),
                         goal = Keys.goal(prefs),
+                        icon = Keys.icon(prefs),
                     )
                 }
                 val loaded = initial
@@ -287,14 +303,9 @@ class ConfigActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                 } else {
                     ConfigScreen(
-                        initialTitle = loaded.title,
-                        initialStart = loaded.start,
-                        initialTheme = loaded.theme,
-                        initialGoal = loaded.goal,
+                        initial = loaded,
                         onCancel = { finish() },
-                        onSave = { title, start, theme, goal ->
-                            save(appWidgetId, title, start, theme, goal, goalChanged = goal != loaded.goal)
-                        },
+                        onSave = { save(appWidgetId, it, goalChanged = it.goal != loaded.goal) },
                     )
                 }
             }
@@ -307,14 +318,8 @@ class ConfigActivity : ComponentActivity() {
         return info.provider == ComponentName(this, ZeitWidgetReceiver::class.java)
     }
 
-    private fun save(
-        appWidgetId: Int,
-        title: String,
-        start: Long,
-        theme: WidgetTheme,
-        goal: Goal?,
-        goalChanged: Boolean,
-    ) {
+    private fun save(appWidgetId: Int, values: ConfigInitial, goalChanged: Boolean) {
+        val (title, start, theme, goal, icon) = values
         lifecycleScope.launch {
             val glanceId = GlanceAppWidgetManager(this@ConfigActivity).getGlanceIdBy(appWidgetId)
             updateAppWidgetState(this@ConfigActivity, glanceId) {
@@ -323,6 +328,7 @@ class ConfigActivity : ComponentActivity() {
                 it[Keys.ACCENT] = theme.accent
                 it[Keys.DARK] = theme.dark
                 it[Keys.ALPHA] = theme.alpha
+                if (icon != null) it[Keys.ICON] = icon.id else it.remove(Keys.ICON)
                 if (goal != null) {
                     it[Keys.GOAL_AMOUNT] = goal.amount
                     it[Keys.GOAL_UNIT] = goal.unit.name
@@ -358,7 +364,6 @@ private fun GoalSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.milestone), style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             FilterChip(selected = !customGoal, onClick = { onCustomGoalChange(false) }, label = { Text(stringResource(R.string.goal_auto)) })
             FilterChip(selected = customGoal, onClick = { onCustomGoalChange(true) }, label = { Text(stringResource(R.string.goal_custom)) })
@@ -399,38 +404,146 @@ private fun GoalSection(
     }
 }
 
-private fun parseHex(text: String): Int? {
-    val clean = text.trim().removePrefix("#")
-    if (clean.length != 6 || clean.any { it.lowercaseChar() !in "0123456789abcdef" }) return null
-    return (0xFF000000.toInt()) or clean.toInt(16)
+
+/** A titled Material 3 card that groups part of the setup form. */
+@Composable
+private fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    ElevatedCard(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            content()
+        }
+    }
 }
 
-private fun toHex(color: Int): String = "#%06X".format(color and 0xFFFFFF)
+/** Round 48-dp choice; [selected] fills it with the ring colour. */
+@Composable
+private fun ChoiceCircle(
+    selected: Boolean,
+    fill: Color,
+    label: String,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(if (selected) fill else MaterialTheme.colorScheme.surfaceContainerHighest)
+            .border(
+                width = if (selected) 3.dp else 0.dp,
+                color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                shape = CircleShape,
+            )
+            .clickable(onClickLabel = label, onClick = onClick)
+            .semantics {
+                contentDescription = label
+                this.selected = selected
+            },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** Icon choice: "no icon" first, then all [WidgetIcon]s. */
+@Composable
+private fun IconPicker(selected: WidgetIcon?, accent: Int, onSelect: (WidgetIcon?) -> Unit) {
+    val onAccent = if (needsDarkContent(accent)) Color.Black else Color.White
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val noneColor = MaterialTheme.colorScheme.onSurfaceVariant
+        ChoiceCircle(selected == null, Color(accent), stringResource(R.string.icon_none), { onSelect(null) }) {
+            val tint = if (selected == null) onAccent else noneColor
+            Canvas(Modifier.size(20.dp)) {
+                val stroke = 2.dp.toPx()
+                drawCircle(tint, radius = size.minDimension / 2 - stroke / 2, style = Stroke(stroke))
+                drawLine(tint, Offset(size.width * 0.2f, size.height * 0.8f), Offset(size.width * 0.8f, size.height * 0.2f), stroke)
+            }
+        }
+        WidgetIcon.entries.forEach { icon ->
+            val isSelected = icon == selected
+            ChoiceCircle(isSelected, Color(accent), stringResource(icon.label), { onSelect(icon) }) {
+                Icon(
+                    painter = painterResource(icon.drawable),
+                    contentDescription = null,
+                    tint = if (isSelected) onAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Preset colours, the current custom colour (if any) and "+" for the colour dialog. */
+@Composable
+private fun ColorChoices(accent: Int, onSelect: (Int) -> Unit, onCustom: () -> Unit) {
+    val presets = WidgetTheme.PRESETS.map { it.second }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        WidgetTheme.PRESETS.forEach { (nameRes, color) ->
+            ColorSwatch(color, color == accent, stringResource(nameRes)) { onSelect(color) }
+        }
+        if (accent !in presets) {
+            ColorSwatch(accent, true, stringResource(R.string.custom_color) + " " + toHex(accent), onCustom)
+        }
+        val label = stringResource(R.string.custom_color)
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                .clickable(onClickLabel = label, onClick = onCustom)
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun ColorSwatch(color: Int, selected: Boolean, label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(Color(color))
+            .border(
+                width = if (selected) 3.dp else 0.dp,
+                color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                shape = CircleShape,
+            )
+            .clickable(onClickLabel = label, onClick = onClick)
+            .semantics {
+                contentDescription = label
+                this.selected = selected
+            },
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ConfigScreen(
-    initialTitle: String,
-    initialStart: Long,
-    initialTheme: WidgetTheme,
-    initialGoal: Goal?,
+    initial: ConfigInitial,
     onCancel: () -> Unit,
-    onSave: (String, Long, WidgetTheme, Goal?) -> Unit,
+    onSave: (ConfigInitial) -> Unit,
 ) {
     val zone = ZoneId.systemDefault()
-    val initial = remember { LocalDateTime.ofInstant(Instant.ofEpochMilli(initialStart), zone) }
-    var title by rememberSaveable { mutableStateOf(initialTitle) }
-    var date by rememberSaveable { mutableStateOf(initial.toLocalDate()) }
-    var time by rememberSaveable { mutableStateOf(initial.toLocalTime().withSecond(0).withNano(0)) }
-    var accent by rememberSaveable { mutableIntStateOf(initialTheme.accent) }
-    var dark by rememberSaveable { mutableStateOf(initialTheme.dark) }
-    var alpha by rememberSaveable { mutableFloatStateOf(initialTheme.alpha.toFloat()) }
-    var hex by rememberSaveable { mutableStateOf(toHex(initialTheme.accent)) }
+    val start = remember { LocalDateTime.ofInstant(Instant.ofEpochMilli(initial.start), zone) }
+    var title by rememberSaveable { mutableStateOf(initial.title) }
+    var iconId by rememberSaveable { mutableStateOf(initial.icon?.id) }
+    val icon = WidgetIcon.fromId(iconId)
+    var date by rememberSaveable { mutableStateOf(start.toLocalDate()) }
+    var time by rememberSaveable { mutableStateOf(start.toLocalTime().withSecond(0).withNano(0)) }
+    var accent by rememberSaveable { mutableIntStateOf(initial.theme.accent) }
+    var dark by rememberSaveable { mutableStateOf(initial.theme.dark) }
+    var alpha by rememberSaveable { mutableFloatStateOf(initial.theme.alpha.toFloat()) }
     var showDate by rememberSaveable { mutableStateOf(false) }
     var showTime by rememberSaveable { mutableStateOf(false) }
-    var customGoal by rememberSaveable { mutableStateOf(initialGoal != null) }
-    var goalAmount by rememberSaveable { mutableStateOf(initialGoal?.amount?.toString() ?: "30") }
-    var goalUnit by rememberSaveable { mutableStateOf(initialGoal?.unit ?: GoalUnit.DAYS) }
+    var showColor by rememberSaveable { mutableStateOf(false) }
+    var customGoal by rememberSaveable { mutableStateOf(initial.goal != null) }
+    var goalAmount by rememberSaveable { mutableStateOf(initial.goal?.amount?.toString() ?: "30") }
+    var goalUnit by rememberSaveable { mutableStateOf(initial.goal?.unit ?: GoalUnit.DAYS) }
     val goal: Goal? = if (customGoal) {
         goalAmount.toIntOrNull()?.takeIf { it in 1..Goal.MAX_AMOUNT }?.let { Goal(it, goalUnit) }
     } else {
@@ -439,118 +552,126 @@ private fun ConfigScreen(
     val goalValid = !customGoal || goal != null
     val startMs = LocalDateTime.of(date, time).atZone(zone).toInstant().toEpochMilli()
     val theme = WidgetTheme(accent = accent, dark = dark, alpha = alpha.roundToInt())
+    val context = LocalContext.current
+    val locale = contentLocale(context)
 
     Scaffold { pad ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.config_title), style = MaterialTheme.typography.headlineSmall)
-
-            WidgetPreview(
-                theme,
-                TimeFormat.state(
-                    startMs,
-                    System.currentTimeMillis(),
-                    if (goal != null) MODE_ZIEL else MODE_TAG,
-                    ResTimeWords(LocalContext.current),
-                    goal = goal,
-                ),
-            )
-
-            val locale = contentLocale(LocalContext.current)
-            Text(stringResource(R.string.start_time), style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it.take(40) },
-                label = { Text(stringResource(R.string.label_optional)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row {
-                OutlinedButton(onClick = { showDate = true }) {
-                    Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)))
-                }
-                Spacer(Modifier.width(12.dp))
-                OutlinedButton(onClick = { showTime = true }) {
-                    Text(stringResource(R.string.time_suffix, time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))))
-                }
-            }
-
-            GoalSection(
-                customGoal = customGoal,
-                onCustomGoalChange = { customGoal = it },
-                amount = goalAmount,
-                onAmountChange = { goalAmount = it.filter(Char::isDigit).take(4) },
-                unit = goalUnit,
-                onUnitChange = { goalUnit = it },
-                valid = goalValid,
-            )
-
-            Text(stringResource(R.string.ring_color), style = MaterialTheme.typography.titleMedium)
-            // Umbrechend statt seitlich scrollbar: Auf schmalen Displays lagen sonst
-            // einige Farben unsichtbar außerhalb des Bildschirms.
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                WidgetTheme.PRESETS.forEach { (nameRes, color) ->
-                    val name = stringResource(nameRes)
-                    val selected = color == accent
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color(color))
-                            .border(
-                                width = if (selected) 3.dp else 0.dp,
-                                color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                                shape = CircleShape,
-                            )
-                            .clickable(onClickLabel = name) {
-                                accent = color
-                                hex = toHex(color)
-                            }
-                            .semantics { contentDescription = name },
-                    )
-                }
-            }
-            OutlinedTextField(
-                value = hex,
-                onValueChange = {
-                    hex = it.take(7)
-                    parseHex(hex)?.let { c -> accent = c }
-                },
-                label = { Text(stringResource(R.string.custom_color)) },
-                singleLine = true,
-                isError = parseHex(hex) == null,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Text(stringResource(R.string.background), style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FilterChip(selected = !dark, onClick = { dark = false }, label = { Text(stringResource(R.string.light)) })
-                FilterChip(selected = dark, onClick = { dark = true }, label = { Text(stringResource(R.string.dark)) })
-            }
-
-            Text(stringResource(R.string.opacity, alpha.roundToInt()), style = MaterialTheme.typography.titleMedium)
-            Slider(
-                value = alpha,
-                onValueChange = { alpha = it },
-                valueRange = 0f..100f,
-                steps = 19,
-            )
-            Text(
-                stringResource(R.string.opacity_hint),
-                style = MaterialTheme.typography.bodySmall,
-            )
-
-            Row {
-                TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-                Spacer(Modifier.width(12.dp))
-                Button(onClick = { onSave(title, startMs, theme, goal) }, enabled = goalValid) { Text(stringResource(R.string.save)) }
+        val header: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.config_title), style = MaterialTheme.typography.headlineSmall)
+                WidgetPreview(
+                    theme,
+                    TimeFormat.state(
+                        startMs,
+                        System.currentTimeMillis(),
+                        if (goal != null) MODE_ZIEL else MODE_TAG,
+                        ResTimeWords(context),
+                        goal = goal,
+                    ),
+                    icon,
+                    title.trim(),
+                )
             }
         }
+        BoxWithConstraints(Modifier.fillMaxSize().padding(pad)) {
+            // Pin the preview while the form scrolls, so every change is visible at once –
+            // but only when there is room; in landscape on a phone it scrolls with the form.
+            val pinned = maxHeight >= 560.dp
+            Column(Modifier.fillMaxSize()) {
+                if (pinned) {
+                    Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp)) { header() }
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 20.dp, end = 20.dp, top = if (pinned) 0.dp else 20.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    if (!pinned) header()
+                    SectionCard(stringResource(R.string.section_what)) {
+                        OutlinedTextField(
+                            value = title,
+                            onValueChange = { title = it.take(40) },
+                            label = { Text(stringResource(R.string.label_optional)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(stringResource(R.string.icon_section), style = MaterialTheme.typography.labelLarge)
+                        IconPicker(icon, accent) { iconId = it?.id }
+                        Text(stringResource(R.string.start_time), style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedButton(onClick = { showDate = true }) {
+                                Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)))
+                            }
+                            OutlinedButton(onClick = { showTime = true }) {
+                                Text(stringResource(R.string.time_suffix, time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))))
+                            }
+                        }
+                    }
+
+                    SectionCard(stringResource(R.string.section_goal)) {
+                        GoalSection(
+                            customGoal = customGoal,
+                            onCustomGoalChange = { customGoal = it },
+                            amount = goalAmount,
+                            onAmountChange = { goalAmount = it.filter(Char::isDigit).take(4) },
+                            unit = goalUnit,
+                            onUnitChange = { goalUnit = it },
+                            valid = goalValid,
+                        )
+                    }
+
+                    SectionCard(stringResource(R.string.section_look)) {
+                        Text(stringResource(R.string.ring_color), style = MaterialTheme.typography.labelLarge)
+                        ColorChoices(accent, onSelect = { accent = it }, onCustom = { showColor = true })
+                        Text(stringResource(R.string.background), style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FilterChip(selected = !dark, onClick = { dark = false }, label = { Text(stringResource(R.string.light)) })
+                            FilterChip(selected = dark, onClick = { dark = true }, label = { Text(stringResource(R.string.dark)) })
+                        }
+                        Text(stringResource(R.string.opacity, alpha.roundToInt()), style = MaterialTheme.typography.labelLarge)
+                        Slider(
+                            value = alpha,
+                            onValueChange = { alpha = it },
+                            valueRange = 0f..100f,
+                            steps = 19,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color(accent),
+                                activeTrackColor = Color(accent),
+                                activeTickColor = Color(accent).copy(alpha = 0.5f),
+                                inactiveTrackColor = Color(accent).copy(alpha = 0.24f),
+                            ),
+                        )
+                        Text(
+                            stringResource(R.string.opacity_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+                        Spacer(Modifier.width(12.dp))
+                        Button(
+                            onClick = { onSave(ConfigInitial(title, startMs, theme, goal, icon)) },
+                            enabled = goalValid,
+                        ) { Text(stringResource(R.string.save)) }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showColor) {
+        ColorPickerDialog(
+            initial = accent,
+            onDismiss = { showColor = false },
+            onPick = {
+                accent = it
+                showColor = false
+            },
+        )
     }
 
     if (showDate) {
@@ -595,11 +716,11 @@ private fun ConfigScreen(
 
 /** Vorschau des 4×1-Widgets – halb auf hellem, halb auf dunklem Hintergrund, damit man die Transparenz sieht. */
 @Composable
-private fun WidgetPreview(t: WidgetTheme, st: RingState) {
+private fun WidgetPreview(t: WidgetTheme, st: RingState, icon: WidgetIcon?, title: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(150.dp)
+            .heightIn(min = 132.dp)
             .clip(RoundedCornerShape(20.dp)),
         contentAlignment = Alignment.Center,
     ) {
@@ -619,11 +740,11 @@ private fun WidgetPreview(t: WidgetTheme, st: RingState) {
             modifier = Modifier
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
-                .height(88.dp)
+                .heightIn(min = 88.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(Color(t.glass))
                 .border(1.dp, Brush.verticalGradient(listOf(Color(t.rimTop), Color(t.rimBottom))), RoundedCornerShape(24.dp))
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
@@ -638,6 +759,15 @@ private fun WidgetPreview(t: WidgetTheme, st: RingState) {
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
+                if (icon != null || title.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (icon != null) {
+                            Icon(painterResource(icon.drawable), null, tint = Color(t.accent), modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                        }
+                        Text(title, color = Color(t.sub), fontSize = 11.sp, maxLines = 1)
+                    }
+                }
                 Text(st.main, color = Color(t.fg), fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 1)
                 Text(st.sub, color = Color(t.sub), fontSize = 11.sp, maxLines = 1)
             }
