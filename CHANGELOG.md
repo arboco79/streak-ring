@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 – 2026-12-11
+
+### Changed
+- First release signed with a permanent release key. Updating from 1.2.0 or older needs one uninstall; from now on updates install over the previous version and keep your widgets.
+
 ## 1.2.0 – 2026-12-11
 
 ### New
