@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 – 2026-12-11
+
+### New
+- **Your own milestone per widget:** choose “Automatisch” (as before) or “Eigenes Ziel” with an amount in days, weeks, months or years. Months and years follow the calendar. When the goal is reached the ring is full and shows “Ziel erreicht” for one day; after that the automatic goals continue. Choosing a new goal switches the widget to the milestone view.
+
+### Improved
+- Correct German in the ring caption: “von 30 Tagen”, “von 2 Jahren” instead of “von 30 Tage”.
+
 ## 1.1.3 – 2026-12-11
 
 ### Fixed

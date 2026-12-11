@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -214,7 +216,7 @@ private fun MainScreen() {
 // ───────────────────────── Einrichten ─────────────────────────
 
 /** Werte, mit denen die Einrichtung startet. */
-private data class ConfigInitial(val title: String, val start: Long, val theme: WidgetTheme)
+private data class ConfigInitial(val title: String, val start: Long, val theme: WidgetTheme, val goal: Goal?)
 
 class ConfigActivity : ComponentActivity() {
 
@@ -270,6 +272,7 @@ class ConfigActivity : ComponentActivity() {
                         title = prefs[Keys.TITLE].orEmpty(),
                         start = prefs[Keys.START] ?: (System.currentTimeMillis() / 60_000L * 60_000L),
                         theme = WidgetTheme.from(prefs),
+                        goal = Keys.goal(prefs),
                     )
                 }
                 val loaded = initial
@@ -281,8 +284,11 @@ class ConfigActivity : ComponentActivity() {
                         initialTitle = loaded.title,
                         initialStart = loaded.start,
                         initialTheme = loaded.theme,
+                        initialGoal = loaded.goal,
                         onCancel = { finish() },
-                        onSave = { title, start, theme -> save(appWidgetId, title, start, theme) },
+                        onSave = { title, start, theme, goal ->
+                            save(appWidgetId, title, start, theme, goal, goalChanged = goal != loaded.goal)
+                        },
                     )
                 }
             }
@@ -295,7 +301,14 @@ class ConfigActivity : ComponentActivity() {
         return info.provider == ComponentName(this, ZeitWidgetReceiver::class.java)
     }
 
-    private fun save(appWidgetId: Int, title: String, start: Long, theme: WidgetTheme) {
+    private fun save(
+        appWidgetId: Int,
+        title: String,
+        start: Long,
+        theme: WidgetTheme,
+        goal: Goal?,
+        goalChanged: Boolean,
+    ) {
         lifecycleScope.launch {
             val glanceId = GlanceAppWidgetManager(this@ConfigActivity).getGlanceIdBy(appWidgetId)
             updateAppWidgetState(this@ConfigActivity, glanceId) {
@@ -304,13 +317,79 @@ class ConfigActivity : ComponentActivity() {
                 it[Keys.ACCENT] = theme.accent
                 it[Keys.DARK] = theme.dark
                 it[Keys.ALPHA] = theme.alpha
-                if (it[Keys.MODE] == null) it[Keys.MODE] = MODE_TAG
+                if (goal != null) {
+                    it[Keys.GOAL_AMOUNT] = goal.amount
+                    it[Keys.GOAL_UNIT] = goal.unit.name
+                } else {
+                    it.remove(Keys.GOAL_AMOUNT)
+                    it.remove(Keys.GOAL_UNIT)
+                }
+                // Neues eigenes Ziel gewählt → gleich die Meilenstein-Ansicht zeigen.
+                if (goal != null && goalChanged) {
+                    it[Keys.MODE] = MODE_ZIEL
+                } else if (it[Keys.MODE] == null) {
+                    it[Keys.MODE] = MODE_TAG
+                }
             }
             WidgetRenderer.render(this@ConfigActivity, glanceId)
             Ticker.refreshSoon(this@ConfigActivity)
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
             finish()
         }
+    }
+}
+
+/** Meilenstein: automatische Zielreihe oder ein eigenes Ziel (Zahl + Einheit). */
+@Composable
+private fun GoalSection(
+    customGoal: Boolean,
+    onCustomGoalChange: (Boolean) -> Unit,
+    amount: String,
+    onAmountChange: (String) -> Unit,
+    unit: GoalUnit,
+    onUnitChange: (GoalUnit) -> Unit,
+    valid: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Meilenstein", style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FilterChip(selected = !customGoal, onClick = { onCustomGoalChange(false) }, label = { Text("Automatisch") })
+            FilterChip(selected = customGoal, onClick = { onCustomGoalChange(true) }, label = { Text("Eigenes Ziel") })
+        }
+        if (customGoal) {
+            OutlinedTextField(
+                value = amount,
+                onValueChange = onAmountChange,
+                label = { Text("Anzahl") },
+                singleLine = true,
+                isError = !valid,
+                supportingText = if (!valid) {
+                    { Text("Bitte eine Zahl von 1 bis ${Goal.MAX_AMOUNT} eingeben") }
+                } else {
+                    null
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.width(160.dp),
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                GoalUnit.entries.forEach { u ->
+                    FilterChip(selected = unit == u, onClick = { onUnitChange(u) }, label = { Text(u.many) })
+                }
+            }
+        }
+        Text(
+            if (customGoal) {
+                "Ist das Ziel erreicht, zeigt das Widget einen Tag lang „Ziel erreicht“ und wählt danach automatisch das nächste Ziel."
+            } else {
+                "1 Woche → 2 Wochen → 30 Tage → 50 → 100 → 200 Tage → 1 Jahr → … – das Widget wählt immer das nächste Ziel."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -328,8 +407,9 @@ private fun ConfigScreen(
     initialTitle: String,
     initialStart: Long,
     initialTheme: WidgetTheme,
+    initialGoal: Goal?,
     onCancel: () -> Unit,
-    onSave: (String, Long, WidgetTheme) -> Unit,
+    onSave: (String, Long, WidgetTheme, Goal?) -> Unit,
 ) {
     val zone = ZoneId.systemDefault()
     val initial = remember { LocalDateTime.ofInstant(Instant.ofEpochMilli(initialStart), zone) }
@@ -342,6 +422,15 @@ private fun ConfigScreen(
     var hex by rememberSaveable { mutableStateOf(toHex(initialTheme.accent)) }
     var showDate by rememberSaveable { mutableStateOf(false) }
     var showTime by rememberSaveable { mutableStateOf(false) }
+    var customGoal by rememberSaveable { mutableStateOf(initialGoal != null) }
+    var goalAmount by rememberSaveable { mutableStateOf(initialGoal?.amount?.toString() ?: "30") }
+    var goalUnit by rememberSaveable { mutableStateOf(initialGoal?.unit ?: GoalUnit.DAYS) }
+    val goal: Goal? = if (customGoal) {
+        goalAmount.toIntOrNull()?.takeIf { it in 1..Goal.MAX_AMOUNT }?.let { Goal(it, goalUnit) }
+    } else {
+        null
+    }
+    val goalValid = !customGoal || goal != null
     val startMs = LocalDateTime.of(date, time).atZone(zone).toInstant().toEpochMilli()
     val theme = WidgetTheme(accent = accent, dark = dark, alpha = alpha.roundToInt())
 
@@ -352,7 +441,15 @@ private fun ConfigScreen(
         ) {
             Text("Widget einrichten", style = MaterialTheme.typography.headlineSmall)
 
-            WidgetPreview(theme, TimeFormat.state(startMs, System.currentTimeMillis(), MODE_TAG))
+            WidgetPreview(
+                theme,
+                TimeFormat.state(
+                    startMs,
+                    System.currentTimeMillis(),
+                    if (goal != null) MODE_ZIEL else MODE_TAG,
+                    goal = goal,
+                ),
+            )
 
             Text("Startzeitpunkt", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
@@ -371,6 +468,16 @@ private fun ConfigScreen(
                     Text(time.format(DateTimeFormatter.ofPattern("HH:mm")) + " Uhr")
                 }
             }
+
+            GoalSection(
+                customGoal = customGoal,
+                onCustomGoalChange = { customGoal = it },
+                amount = goalAmount,
+                onAmountChange = { goalAmount = it.filter(Char::isDigit).take(4) },
+                unit = goalUnit,
+                onUnitChange = { goalUnit = it },
+                valid = goalValid,
+            )
 
             Text("Ringfarbe", style = MaterialTheme.typography.titleMedium)
             // Umbrechend statt seitlich scrollbar: Auf schmalen Displays lagen sonst
@@ -432,7 +539,7 @@ private fun ConfigScreen(
             Row {
                 TextButton(onClick = onCancel) { Text("Abbrechen") }
                 Spacer(Modifier.width(12.dp))
-                Button(onClick = { onSave(title, startMs, theme) }) { Text("Speichern") }
+                Button(onClick = { onSave(title, startMs, theme, goal) }, enabled = goalValid) { Text("Speichern") }
             }
         }
     }

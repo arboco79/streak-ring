@@ -27,6 +27,7 @@ Quit smoking, sober days, a relationship, a new habit: see it at a glance, live,
 | | |
 |---|---|
 | ⭕ **Two views, one tap** | **Day** fills the ring once every 24 h. **Milestone** fills it toward the next goal: 1 week → 2 weeks → 30 → 50 → 100 → 200 days → 1 year → 500 days → 2 years → 1000 days → every year after that. |
+| 🎯 **Your own goal** | Or set a goal per widget, e.g. 90 days, 6 weeks, 6 months or 1 year. When it is reached the ring shows “Ziel erreicht” for a day, then the automatic goals take over. |
 | 📅 **Real calendar maths** | The readout grows with the time: `4 T 2 Std 25 Min` → `1 Mon 15 T 5 Std` → `1 J 2 Mon 3 T`. Months and years follow the calendar, not a 30-day guess. |
 | 🎨 **Your look per widget** | Ring colour (presets or any hex colour), light or dark glass and opacity, set separately for every widget. |
 | 📐 **Four sizes** | 4×1 is the default; the layout adapts to 2×1, 2×2 and 4×2. |
@@ -76,7 +77,7 @@ Requires JDK 21 and the Android SDK.
 
 Without signing secrets the release is signed with the debug key (fine for personal use). To sign with your own key, set `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` locally, or `RELEASE_KEYSTORE_BASE64` and the three passwords as GitHub secrets.
 
-**Releases** are published by pushing a version tag: `git tag v1.1.3 && git push origin v1.1.3`.
+**Releases** are published by pushing a version tag: `git tag v1.2.0 && git push origin v1.2.0`.
 
 <details>
 <summary><b>Tech stack & project layout</b></summary>
@@ -118,6 +119,7 @@ Time since… is free software under the [GNU General Public License v3.0](LICEN
 ## Funktionen
 
 - **Zwei Ansichten, Antippen wechselt:** *Tag* füllt den Ring alle 24 Stunden, *Meilenstein* füllt ihn bis zum nächsten Ziel (1 Woche → 2 Wochen → 30 → 50 → 100 → 200 Tage → 1 Jahr → …).
+- **Eigenes Ziel:** pro Widget z. B. 90 Tage, 6 Wochen, 6 Monate oder 1 Jahr. Ist es erreicht, zeigt der Ring einen Tag lang „Ziel erreicht“, danach geht es automatisch weiter.
 - **Echte Kalenderrechnung:** `4 T 2 Std 25 Min` → `1 Mon 15 T 5 Std` → `1 J 2 Mon 3 T`.
 - **Eigener Look pro Widget:** Ringfarbe, helles oder dunkles Glas, Deckkraft.
 - **Vier Größen:** 4×1, 2×1, 2×2 und 4×2.

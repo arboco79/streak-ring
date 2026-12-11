@@ -83,7 +83,7 @@ class TimeFormatTest {
         val start = 0L
         val now = 1100L * TimeFormat.D
         val s = TimeFormat.state(start, now, MODE_ZIEL, ZoneId.of("UTC"))
-        assertEquals("von 4 Jahre", s.label)
+        assertEquals("von 4 Jahren", s.label)
         assertTrue(s.frac in 0f..1f)
     }
 
@@ -92,5 +92,58 @@ class TimeFormatTest {
             val s = TimeFormat.state(0L, days * TimeFormat.D, MODE_ZIEL, ZoneId.of("UTC"))
             assertTrue("Tag $days: ${s.frac}", s.frac in 0f..1f)
         }
+    }
+
+    // ── eigenes Ziel ────────────────────────────────────────
+
+    @Test fun `automatic goals use the dative`() {
+        val s = TimeFormat.state(ms(2026, 1, 1), ms(2026, 1, 21), MODE_ZIEL, zone) // 20 Tage
+        assertEquals("von 30 Tagen", s.label)
+    }
+
+    @Test fun `custom goal in days replaces the automatic one`() {
+        val goal = Goal(90, GoalUnit.DAYS)
+        val s = TimeFormat.state(ms(2026, 1, 1), ms(2026, 1, 11), MODE_ZIEL, zone, goal) // 10 Tage
+        assertEquals("von 90 Tagen", s.label)
+        assertEquals("11%", s.big)
+        assertEquals("Ziel 90 Tage · noch 80 T 0 Std", s.sub)
+    }
+
+    @Test fun `custom goal in months follows the calendar`() {
+        val goal = Goal(6, GoalUnit.MONTHS)
+        // 1. Jan bis 1. Jul = 181 Tage; nach 1 Tag also 0 %
+        val s = TimeFormat.state(ms(2026, 1, 1), ms(2026, 1, 2), MODE_ZIEL, zone, goal)
+        assertEquals("von 6 Monaten", s.label)
+        assertEquals("0%", s.big)
+        val half = TimeFormat.state(ms(2026, 1, 1), ms(2026, 4, 2, 12), MODE_ZIEL, zone, goal) // Zeitumstellung im März eingerechnet
+        assertEquals("50%", half.big)
+    }
+
+    @Test fun `singular goal labels`() {
+        assertEquals("1 Woche", Goal(1, GoalUnit.WEEKS).label)
+        assertEquals("1 Monat", Goal(1, GoalUnit.MONTHS).label)
+        assertEquals("1 Jahr", Goal(1, GoalUnit.YEARS).label)
+        assertEquals("2 Jahre", Goal(2, GoalUnit.YEARS).label)
+        assertEquals("von 1 Tag", TimeFormat.state(ms(2026, 1, 1), ms(2026, 1, 1, 6), MODE_ZIEL, zone, Goal(1, GoalUnit.DAYS)).label)
+    }
+
+    @Test fun `reached goal shows a full ring for one day`() {
+        val goal = Goal(10, GoalUnit.DAYS)
+        val s = TimeFormat.state(ms(2026, 1, 1), ms(2026, 1, 11, 5), MODE_ZIEL, zone, goal)
+        assertEquals(1f, s.frac)
+        assertEquals("✓", s.big)
+        assertEquals("Ziel erreicht", s.label)
+        assertEquals("10 Tage geschafft", s.sub)
+    }
+
+    @Test fun `after the celebration day the automatic goals continue`() {
+        val goal = Goal(10, GoalUnit.DAYS)
+        val s = TimeFormat.state(ms(2026, 1, 1), ms(2026, 1, 13), MODE_ZIEL, zone, goal) // 12 Tage
+        assertEquals("von 2 Wochen", s.label)
+    }
+
+    @Test fun `day mode ignores the custom goal`() {
+        val s = TimeFormat.state(ms(2026, 1, 1), ms(2026, 1, 3), MODE_TAG, zone, Goal(90, GoalUnit.DAYS))
+        assertEquals("2T", s.big)
     }
 }
