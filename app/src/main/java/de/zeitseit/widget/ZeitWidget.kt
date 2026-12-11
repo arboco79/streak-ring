@@ -18,6 +18,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalContext
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
@@ -190,15 +191,16 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
                 modifier = GlanceModifier.fillMaxSize().padding(16.dp).clickable(actionStartActivity(intent)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Tippen, um den Startzeitpunkt festzulegen", style = style(14.sp, t.fg, center = true))
+                Text(context.getString(R.string.widget_tap_to_set_up), style = style(14.sp, t.fg, center = true))
             }
         } else {
             val mode = prefs[Keys.MODE] ?: MODE_TAG
-            val st = TimeFormat.state(start, nowMs, mode, goal = Keys.goal(prefs))
+            val words = ResTimeWords(context)
+            val st = TimeFormat.state(start, nowMs, mode, words, goal = Keys.goal(prefs))
             val title = prefs[Keys.TITLE].orEmpty()
-            val since = "seit " + TimeFormat.formatDateTime(start)
-            val modeName = if (mode == MODE_ZIEL) "Meilenstein" else "Tag"
-            val description = listOf(title, st.main, st.sub, "Ansicht $modeName, antippen zum Wechseln")
+            val since = words.text(W.SINCE, TimeFormat.formatDateTime(start, words))
+            val modeName = context.getString(if (mode == MODE_ZIEL) R.string.milestone else R.string.mode_day)
+            val description = listOf(title, st.main, st.sub, context.getString(R.string.widget_a11y_mode, modeName))
                 .filter { it.isNotBlank() }.joinToString(", ")
             Box(
                 modifier = GlanceModifier.fillMaxSize()
@@ -221,8 +223,18 @@ private fun WidgetContent(context: Context, prefs: Preferences, appWidgetId: Int
     }
 }
 
+/**
+ * Text size (sp) for text inside the ring. The ring has a fixed size in dp, but sp grows with the
+ * system font scale, so larger scales are compensated; texts longer than 4 characters shrink.
+ */
+internal fun ringTextSp(ringDp: Float, factor: Float, text: String, fontScale: Float): Float {
+    val base = ringDp * factor / fontScale.coerceAtLeast(1f)
+    return if (text.length > 4) base * 4 / text.length else base
+}
+
 @Composable
 private fun Ring(t: WidgetTheme, st: RingState, ringDp: Dp, density: Float, withLabel: Boolean) {
+    val fontScale = LocalContext.current.resources.configuration.fontScale
     val px = (ringDp.value * density).toInt()
     val stroke = (ringDp.value * 0.09f).coerceAtLeast(4f) * density
     Box(modifier = GlanceModifier.size(ringDp), contentAlignment = Alignment.Center) {
@@ -232,9 +244,9 @@ private fun Ring(t: WidgetTheme, st: RingState, ringDp: Dp, density: Float, with
             modifier = GlanceModifier.size(ringDp),
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(st.big, style = style((ringDp.value * 0.26f).sp, t.fg, bold = true, center = true), maxLines = 1)
+            Text(st.big, style = style(ringTextSp(ringDp.value, 0.26f, st.big, fontScale).sp, t.fg, bold = true, center = true), maxLines = 1)
             if (withLabel) {
-                Text(st.label, style = style((ringDp.value * 0.09f).coerceAtLeast(10f).sp, t.sub, center = true), maxLines = 1)
+                Text(st.label, style = style((ringDp.value * 0.09f / fontScale.coerceAtLeast(1f)).coerceAtLeast(8f).sp, t.sub, center = true), maxLines = 1)
             }
         }
     }

@@ -13,8 +13,20 @@ android {
         applicationId = "de.zeitseit.widget"
         minSdk = 26
         targetSdk = 37
-        versionCode = 12
-        versionName = "1.2.1"
+        versionCode = 13
+        versionName = "1.3.0"
+    }
+
+    androidResources {
+        // Per-app language (Android 13+): generated from values/ (en-US, see resources.properties) and values-de/.
+        generateLocaleConfig = true
+        // Ship only the languages the app is translated into (drops library translations).
+        localeFilters += listOf("en", "de")
+    }
+
+    bundle {
+        // Keep both languages in every install: the widget switches its text language itself.
+        language { enableSplit = false }
     }
 
     signingConfigs {

@@ -49,12 +49,12 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           ./gradlew assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk TimeSince.apk
+          cp app/build/outputs/apk/release/app-release.apk StreakRing.apk
 
       - uses: actions/upload-artifact@v7
         with:
-          name: TimeSince-apk
-          path: TimeSince.apk
+          name: StreakRing-apk
+          path: StreakRing.apk
 
   release:
     # Veröffentlicht nur bei einem Versions-Tag, z. B. `git tag v1.1.1 && git push origin v1.1.1`
@@ -66,16 +66,18 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: TimeSince-apk
+          name: StreakRing-apk
       - uses: softprops/action-gh-release@v3
         with:
-          name: Time since… ${{ github.ref_name }}
-          files: TimeSince.apk
+          name: Streak Ring ${{ github.ref_name }}
+          files: StreakRing.apk
           make_latest: true
           body: |
-            Android-App mit Startbildschirm-Widget „Time since…“ (ab Android 8.0).
-            `TimeSince.apk` herunterladen, auf dem Handy öffnen und installieren.
+            Home-screen widget that shows how long it has been – with a progress ring and milestones (Android 8.0+).
+            Download `StreakRing.apk`, open it on your phone and install it.
 
-            **Update von einer älteren Version:** die alte App vorher deinstallieren, sonst meldet Android „App nicht installiert“.
+            **Updating from 1.2.0 or older:** uninstall the old app once first, otherwise Android says “App not installed”. From 1.2.1 on, updates install over the previous version.
 
-            Änderungen: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md)
+            🇩🇪 Startbildschirm-Widget, das zeigt, wie lange etwas her ist. `StreakRing.apk` herunterladen und installieren. Update von 1.2.0 oder älter: alte App einmal deinstallieren.
+
+            Changes: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md)
