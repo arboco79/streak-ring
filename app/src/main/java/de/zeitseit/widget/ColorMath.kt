@@ -50,3 +50,18 @@ internal fun parseHex(text: String): Int? {
 
 /** Colour → "#F28C38". */
 internal fun toHex(color: Int): String = "#%06X".format(color and 0xFFFFFF)
+
+/** WCAG relative luminance of an ARGB colour (0 = black, 1 = white). */
+internal fun luminance(argb: Int): Float {
+    fun lin(c: Int): Float {
+        val v = c / 255f
+        return if (v <= 0.04045f) v / 12.92f else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
+    }
+    return 0.2126f * lin(argb shr 16 and 0xFF) + 0.7152f * lin(argb shr 8 and 0xFF) + 0.0722f * lin(argb and 0xFF)
+}
+
+/**
+ * True if white content on [argb] would fall below 3:1 contrast (WCAG non-text),
+ * so a dark glyph should be used instead.
+ */
+internal fun needsDarkContent(argb: Int): Boolean = 1.05f / (luminance(argb) + 0.05f) < 3f

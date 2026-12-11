@@ -83,6 +83,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.SliderDefaults
@@ -448,7 +450,7 @@ private fun ChoiceCircle(
 /** Icon choice: "no icon" first, then all [WidgetIcon]s. */
 @Composable
 private fun IconPicker(selected: WidgetIcon?, accent: Int, onSelect: (WidgetIcon?) -> Unit) {
-    val onAccent = if (argbToHsv(accent).v > 0.85f && argbToHsv(accent).s < 0.5f) Color.Black else Color.White
+    val onAccent = if (needsDarkContent(accent)) Color.Black else Color.White
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val noneColor = MaterialTheme.colorScheme.onSurfaceVariant
         ChoiceCircle(selected == null, Color(accent), stringResource(R.string.icon_none), { onSelect(null) }) {
@@ -554,12 +556,8 @@ private fun ConfigScreen(
     val locale = contentLocale(context)
 
     Scaffold { pad ->
-        Column(Modifier.fillMaxSize().padding(pad)) {
-            // Preview stays pinned while the form scrolls, so every change is visible at once.
-            Column(
-                Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+        val header: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.config_title), style = MaterialTheme.typography.headlineSmall)
                 WidgetPreview(
                     theme,
@@ -574,81 +572,92 @@ private fun ConfigScreen(
                     title.trim(),
                 )
             }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                SectionCard(stringResource(R.string.section_what)) {
-                    OutlinedTextField(
-                        value = title,
-                        onValueChange = { title = it.take(40) },
-                        label = { Text(stringResource(R.string.label_optional)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(stringResource(R.string.icon_section), style = MaterialTheme.typography.labelLarge)
-                    IconPicker(icon, accent) { iconId = it?.id }
-                    Text(stringResource(R.string.start_time), style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = { showDate = true }) {
-                            Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)))
-                        }
-                        OutlinedButton(onClick = { showTime = true }) {
-                            Text(stringResource(R.string.time_suffix, time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))))
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().padding(pad)) {
+            // Pin the preview while the form scrolls, so every change is visible at once –
+            // but only when there is room; in landscape on a phone it scrolls with the form.
+            val pinned = maxHeight >= 560.dp
+            Column(Modifier.fillMaxSize()) {
+                if (pinned) {
+                    Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp)) { header() }
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 20.dp, end = 20.dp, top = if (pinned) 0.dp else 20.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    if (!pinned) header()
+                    SectionCard(stringResource(R.string.section_what)) {
+                        OutlinedTextField(
+                            value = title,
+                            onValueChange = { title = it.take(40) },
+                            label = { Text(stringResource(R.string.label_optional)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(stringResource(R.string.icon_section), style = MaterialTheme.typography.labelLarge)
+                        IconPicker(icon, accent) { iconId = it?.id }
+                        Text(stringResource(R.string.start_time), style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedButton(onClick = { showDate = true }) {
+                                Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)))
+                            }
+                            OutlinedButton(onClick = { showTime = true }) {
+                                Text(stringResource(R.string.time_suffix, time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))))
+                            }
                         }
                     }
-                }
 
-                SectionCard(stringResource(R.string.section_goal)) {
-                    GoalSection(
-                        customGoal = customGoal,
-                        onCustomGoalChange = { customGoal = it },
-                        amount = goalAmount,
-                        onAmountChange = { goalAmount = it.filter(Char::isDigit).take(4) },
-                        unit = goalUnit,
-                        onUnitChange = { goalUnit = it },
-                        valid = goalValid,
-                    )
-                }
-
-                SectionCard(stringResource(R.string.section_look)) {
-                    Text(stringResource(R.string.ring_color), style = MaterialTheme.typography.labelLarge)
-                    ColorChoices(accent, onSelect = { accent = it }, onCustom = { showColor = true })
-                    Text(stringResource(R.string.background), style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FilterChip(selected = !dark, onClick = { dark = false }, label = { Text(stringResource(R.string.light)) })
-                        FilterChip(selected = dark, onClick = { dark = true }, label = { Text(stringResource(R.string.dark)) })
+                    SectionCard(stringResource(R.string.section_goal)) {
+                        GoalSection(
+                            customGoal = customGoal,
+                            onCustomGoalChange = { customGoal = it },
+                            amount = goalAmount,
+                            onAmountChange = { goalAmount = it.filter(Char::isDigit).take(4) },
+                            unit = goalUnit,
+                            onUnitChange = { goalUnit = it },
+                            valid = goalValid,
+                        )
                     }
-                    Text(stringResource(R.string.opacity, alpha.roundToInt()), style = MaterialTheme.typography.labelLarge)
-                    Slider(
-                        value = alpha,
-                        onValueChange = { alpha = it },
-                        valueRange = 0f..100f,
-                        steps = 19,
-                        colors = SliderDefaults.colors(
-                            thumbColor = Color(accent),
-                            activeTrackColor = Color(accent),
-                            activeTickColor = Color(accent).copy(alpha = 0.5f),
-                            inactiveTrackColor = Color(accent).copy(alpha = 0.24f),
-                        ),
-                    )
-                    Text(
-                        stringResource(R.string.opacity_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-                    Spacer(Modifier.width(12.dp))
-                    Button(
-                        onClick = { onSave(ConfigInitial(title, startMs, theme, goal, icon)) },
-                        enabled = goalValid,
-                    ) { Text(stringResource(R.string.save)) }
+                    SectionCard(stringResource(R.string.section_look)) {
+                        Text(stringResource(R.string.ring_color), style = MaterialTheme.typography.labelLarge)
+                        ColorChoices(accent, onSelect = { accent = it }, onCustom = { showColor = true })
+                        Text(stringResource(R.string.background), style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FilterChip(selected = !dark, onClick = { dark = false }, label = { Text(stringResource(R.string.light)) })
+                            FilterChip(selected = dark, onClick = { dark = true }, label = { Text(stringResource(R.string.dark)) })
+                        }
+                        Text(stringResource(R.string.opacity, alpha.roundToInt()), style = MaterialTheme.typography.labelLarge)
+                        Slider(
+                            value = alpha,
+                            onValueChange = { alpha = it },
+                            valueRange = 0f..100f,
+                            steps = 19,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color(accent),
+                                activeTrackColor = Color(accent),
+                                activeTickColor = Color(accent).copy(alpha = 0.5f),
+                                inactiveTrackColor = Color(accent).copy(alpha = 0.24f),
+                            ),
+                        )
+                        Text(
+                            stringResource(R.string.opacity_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+                        Spacer(Modifier.width(12.dp))
+                        Button(
+                            onClick = { onSave(ConfigInitial(title, startMs, theme, goal, icon)) },
+                            enabled = goalValid,
+                        ) { Text(stringResource(R.string.save)) }
+                    }
                 }
             }
         }
@@ -711,7 +720,7 @@ private fun WidgetPreview(t: WidgetTheme, st: RingState, icon: WidgetIcon?, titl
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(132.dp)
+            .heightIn(min = 132.dp)
             .clip(RoundedCornerShape(20.dp)),
         contentAlignment = Alignment.Center,
     ) {
@@ -731,11 +740,11 @@ private fun WidgetPreview(t: WidgetTheme, st: RingState, icon: WidgetIcon?, titl
             modifier = Modifier
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
-                .height(88.dp)
+                .heightIn(min = 88.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(Color(t.glass))
                 .border(1.dp, Brush.verticalGradient(listOf(Color(t.rimTop), Color(t.rimBottom))), RoundedCornerShape(24.dp))
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {

@@ -1,6 +1,7 @@
 package de.zeitseit.widget
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,5 +42,15 @@ class ColorMathTest {
         assertNull(parseHex("#GGGGGG"))
         assertNull(parseHex(""))
         assertEquals("#F28C38", toHex(0xFFF28C38.toInt()))
+    }
+
+    @Test fun `light accents get a dark glyph`() {
+        // Yellow and the default orange are too light for white (contrast < 3:1).
+        assertTrue(needsDarkContent(0xFFF5B700.toInt()))
+        assertTrue(needsDarkContent(0xFFF28C38.toInt()))
+        assertTrue(needsDarkContent(0xFFFFFFFF.toInt()))
+        assertFalse(needsDarkContent(0xFF3B82F6.toInt()))
+        assertFalse(needsDarkContent(0xFF7C16CD.toInt()))
+        assertFalse(needsDarkContent(0xFF000000.toInt()))
     }
 }

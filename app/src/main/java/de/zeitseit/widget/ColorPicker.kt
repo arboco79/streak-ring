@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -60,7 +60,9 @@ fun ColorPickerDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit
         title = { Text(stringResource(R.string.custom_color)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                SaturationValueField(hsv, ::update)
+                // The field takes only the height left after the hue bar and the HEX row,
+                // so those stay visible in landscape and at large font sizes.
+                SaturationValueField(hsv, ::update, Modifier.weight(1f, fill = false))
                 HueBar(hsv, ::update)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(
@@ -95,7 +97,7 @@ fun ColorPickerDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit
 
 /** Square field: saturation grows to the right, brightness to the top. */
 @Composable
-private fun SaturationValueField(hsv: Hsv, onChange: (Hsv) -> Unit) {
+private fun SaturationValueField(hsv: Hsv, onChange: (Hsv) -> Unit, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.saturation_brightness)
     fun pick(pos: Offset, size: Size) = onChange(
         hsv.copy(
@@ -104,9 +106,10 @@ private fun SaturationValueField(hsv: Hsv, onChange: (Hsv) -> Unit) {
         ),
     )
     Canvas(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(1.6f)
+            .heightIn(min = 64.dp)
+            .height(180.dp)
             .clip(RoundedCornerShape(12.dp))
             .semantics { contentDescription = description }
             .pointerInput(hsv.h) {
