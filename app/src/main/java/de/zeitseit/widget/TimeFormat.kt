@@ -6,6 +6,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 const val MODE_TAG = "tag"
 const val MODE_ZIEL = "ziel"
@@ -143,7 +144,7 @@ object TimeFormat {
         }
         val diff = now - start
         val d = diff / D
-        val hm = "%02d:%02d".format(diff % D / H, diff % H / M)
+        val hm = String.format(Locale.ROOT, "%02d:%02d", diff % D / H, diff % H / M)
         val main = human(start, now, words, zone)
 
         return if (mode == MODE_ZIEL) {

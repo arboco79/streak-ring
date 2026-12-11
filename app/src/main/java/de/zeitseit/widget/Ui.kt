@@ -80,7 +80,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -459,7 +458,7 @@ private fun ConfigScreen(
                 ),
             )
 
-            val locale = LocalConfiguration.current.locales[0]
+            val locale = contentLocale(LocalContext.current)
             Text(stringResource(R.string.start_time), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = title,

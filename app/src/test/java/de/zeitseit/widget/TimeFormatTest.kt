@@ -185,4 +185,15 @@ class TimeFormatTest {
             P.entries.forEach { assertTrue("${words.locale}: ${it.name}", it.name.lowercase() in words.plurals) }
         }
     }
+
+    @Test fun `clock digits stay latin whatever the default locale`() {
+        val old = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG"))
+            val s = TimeFormat.state(ms(2026, 3, 1, 0), ms(2026, 3, 5, 6), MODE_TAG, EN, zone)
+            assertEquals("06:00", s.hm)
+        } finally {
+            java.util.Locale.setDefault(old)
+        }
+    }
 }

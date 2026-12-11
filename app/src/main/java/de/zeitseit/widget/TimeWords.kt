@@ -1,6 +1,7 @@
 package de.zeitseit.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import java.util.Locale
 
@@ -38,10 +39,23 @@ val GoalUnit.nameRes: Int
         GoalUnit.YEARS -> R.string.unit_years
     }
 
-/** TimeWords from the app's resources, in the app's current language. */
+/**
+ * The language the app's texts are actually shown in: "en" or "de". On a phone set to, say,
+ * Japanese, Android serves the English texts but keeps Japanese as the configured locale.
+ */
+fun contentLocale(context: Context): Locale =
+    Locale.forLanguageTag(context.getString(R.string.content_locale))
+
+/**
+ * TimeWords from the app's resources. Plurals, digits and date formats follow the language
+ * of the texts ([contentLocale]), not the system language, so a Japanese phone gets
+ * "1 week" (not "1 weeks") and Latin digits.
+ */
 class ResTimeWords(context: Context) : TimeWords {
-    private val res = context.resources
-    override val locale: Locale = res.configuration.locales[0]
+    override val locale: Locale = contentLocale(context)
+    private val res = context.createConfigurationContext(
+        Configuration(context.resources.configuration).apply { setLocale(locale) },
+    ).resources
 
     override fun text(key: W, vararg args: Any): String = res.getString(
         when (key) {

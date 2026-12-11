@@ -24,6 +24,11 @@ android {
         localeFilters += listOf("en", "de")
     }
 
+    bundle {
+        // Keep both languages in every install: the widget switches its text language itself.
+        language { enableSplit = false }
+    }
+
     signingConfigs {
         // Echte Release-Signatur kommt aus Umgebungsvariablen (lokal oder GitHub Secrets).
         // Fehlen sie, wird – wie bisher – mit dem Debug-Schlüssel signiert (nur für privaten Gebrauch).

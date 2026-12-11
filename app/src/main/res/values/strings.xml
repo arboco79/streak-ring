@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Language of these texts; used for plurals, digits and date formats. -->
+    <string name="content_locale">en</string>
     <string name="app_name">Streak Ring</string>
     <string name="widget_name">Streak Ring</string>
     <string name="widget_description">Shows how long it has been. Tap to switch between day and milestone.</string>
