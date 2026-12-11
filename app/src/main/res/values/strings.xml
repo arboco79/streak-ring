@@ -106,4 +106,28 @@
     <string name="color_green">Green</string>
     <string name="color_yellow">Yellow</string>
     <string name="color_gray">Gray</string>
+
+    <!-- Widget icons -->
+    <string name="icon_section">Icon</string>
+    <string name="icon_none">No icon</string>
+    <string name="icon_smoke_free">Smoke-free</string>
+    <string name="icon_vaping_rooms">Vaping</string>
+    <string name="icon_no_drinks">No alcohol</string>
+    <string name="icon_medication">Medication</string>
+    <string name="icon_pill">Pill</string>
+    <string name="icon_syringe">Drugs</string>
+    <string name="icon_casino">Gambling</string>
+    <string name="icon_sports_esports">Gaming</string>
+    <string name="icon_smartphone">Phone</string>
+    <string name="icon_cookie">Sugar</string>
+    <string name="icon_fastfood">Fast food</string>
+    <string name="icon_coffee">Coffee</string>
+    <string name="icon_fitness_center">Sport</string>
+    <string name="icon_healing">Healing</string>
+    <string name="icon_favorite">Love</string>
+    <string name="icon_child_care">Baby</string>
+    <string name="icon_pets">Pet</string>
+    <string name="icon_work">Work</string>
+    <string name="icon_star">Star</string>
+    <string name="icon_flag">Flag</string>
 </resources>

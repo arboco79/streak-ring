@@ -73,6 +73,11 @@ object Keys {
     val GOAL_AMOUNT = intPreferencesKey("goal_amount")
     val GOAL_UNIT = stringPreferencesKey("goal_unit")
 
+    /** Optional icon before the label ([WidgetIcon.id]); missing or unknown = no icon. */
+    val ICON = stringPreferencesKey("icon")
+
+    fun icon(prefs: Preferences): WidgetIcon? = WidgetIcon.fromId(prefs[ICON])
+
     fun goal(prefs: Preferences): Goal? {
         val amount = prefs[GOAL_AMOUNT] ?: return null
         val unit = prefs[GOAL_UNIT]?.let { name -> GoalUnit.entries.firstOrNull { it.name == name } } ?: return null
