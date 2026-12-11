@@ -87,7 +87,7 @@
     <string name="label_optional">Label (optional)</string>
     <string name="time_suffix">%s</string>
     <string name="ring_color">Ring color</string>
-    <string name="custom_color">Custom color (HEX, e.g. #F28C38)</string>
+    <string name="custom_color">Custom color</string>
     <string name="background">Background</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
@@ -130,4 +130,10 @@
     <string name="icon_work">Work</string>
     <string name="icon_star">Star</string>
     <string name="icon_flag">Flag</string>
+
+    <!-- Colour dialog -->
+    <string name="hex_label">HEX code</string>
+    <string name="apply">Apply</string>
+    <string name="saturation_brightness">Saturation and brightness</string>
+    <string name="hue">Hue</string>
 </resources>

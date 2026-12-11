@@ -87,7 +87,7 @@
     <string name="label_optional">Bezeichnung (optional)</string>
     <string name="time_suffix">%s Uhr</string>
     <string name="ring_color">Ringfarbe</string>
-    <string name="custom_color">Eigene Farbe (HEX, z. B. #F28C38)</string>
+    <string name="custom_color">Eigene Farbe</string>
     <string name="background">Hintergrund</string>
     <string name="light">Hell</string>
     <string name="dark">Dunkel</string>
@@ -130,4 +130,10 @@
     <string name="icon_work">Arbeit</string>
     <string name="icon_star">Stern</string>
     <string name="icon_flag">Flagge</string>
+
+    <!-- Colour dialog -->
+    <string name="hex_label">HEX-Code</string>
+    <string name="apply">Übernehmen</string>
+    <string name="saturation_brightness">Sättigung und Helligkeit</string>
+    <string name="hue">Farbton</string>
 </resources>

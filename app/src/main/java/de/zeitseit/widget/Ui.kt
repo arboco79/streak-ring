@@ -399,13 +399,6 @@ private fun GoalSection(
     }
 }
 
-private fun parseHex(text: String): Int? {
-    val clean = text.trim().removePrefix("#")
-    if (clean.length != 6 || clean.any { it.lowercaseChar() !in "0123456789abcdef" }) return null
-    return (0xFF000000.toInt()) or clean.toInt(16)
-}
-
-private fun toHex(color: Int): String = "#%06X".format(color and 0xFFFFFF)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
